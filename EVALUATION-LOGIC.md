@@ -47,27 +47,27 @@ Le score CV (`cv.score`) pondère l'alignement avec l'offre (70 %) et le score A
 
 Fonction : `buildOpportunityRadar(input)`.
 
-Quand aucune offre précise n'existe encore, le Radar peut utiliser uniquement le CV (`input.cvText`) pour générer des pistes de recherche. Dans ce cas, le moteur n'attribue pas un score de qualité au CV. Il extrait seulement des signaux utiles pour chercher :
+Quand aucune offre précise n'existe encore, le Radar peut utiliser uniquement le CV (`input.cvText`) pour lancer une recherche d'offres. Dans ce cas, le moteur n'attribue pas un score de qualité au CV. Il extrait seulement des signaux utiles pour chercher :
 
 - domaines probables via `RADAR_DOMAIN_PATTERNS` (gestion de projet, communication, administration, etc.) ;
 - compétences visibles via `extractKnownSkills()` ;
 - mots-clés fréquents via `topKeywords()` ;
 - secteur probable via `detectSector()`, seulement si l'utilisateur n'a pas choisi un secteur plus précis.
 
-Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de CV et les recherches de stage sans offre cible. Il sert à générer des mots-clés, requêtes web, plateformes et types d'organisations à surveiller. Il ne remplace pas l'analyse complète offre-CV-lettre-LinkedIn, car sans offre il n'est pas possible de dire si le CV correspond à des critères de recrutement précis.
+Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de CV et les recherches de stage sans offre cible. Il sert à interroger des sources publiques connectées et à afficher uniquement des liens d'offres réelles jugées pertinentes. Il ne remplace pas l'analyse complète offre-CV-lettre-LinkedIn, car sans offre il n'est pas possible de dire si le CV correspond à des critères de recrutement précis.
 
 ### 2 ter. Recherche web d'offres
 
 Le positionnement produit du Radar est une recherche web d'offres à partir de sources publiques ou autorisées. Il ne doit pas se connecter à LinkedIn, ne doit demander aucun mot de passe et ne doit pas automatiser un compte utilisateur.
 
-État actuel du code : `buildOpportunityRadar()` ne fait pas encore d'appel réseau et ne collecte pas d'offres réelles. Il prépare seulement la recherche en générant des mots-clés, des requêtes et des plateformes à consulter. La collecte automatique reste donc une fonctionnalité future.
+État actuel du code : `buildOpportunityRadar()` analyse le CV et prépare le profil de recherche. La collecte réelle est déclenchée côté navigateur dans `app.js` via des sources publiques connectées (Remotive et Arbeitnow), puis les résultats sont dédupliqués, scorés et filtrés avant affichage.
 
 Comportement cible à construire :
 
-- interroger des sources publiques ou autorisées ;
+- ajouter davantage de sources publiques ou autorisées, notamment locales/régionales ;
 - récupérer titre, organisation, lieu, date, type de contrat et lien source ;
 - dédupliquer les annonces ;
-- vérifier que les liens répondent encore ;
+- vérifier activement que les liens répondent encore ;
 - classer les résultats par fraîcheur, pertinence et fiabilité perçue de la source ;
 - renvoyer l'utilisateur vers la source d'origine pour vérifier l'offre et candidater.
 

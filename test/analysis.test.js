@@ -8,6 +8,8 @@ const {
   toMarkdown,
   topKeywords,
   buildOpportunityRadar,
+  buildOfferSearchQueries,
+  scoreSearchOffer,
   scoreOpportunity
 } = require("../public/analysis-core");
 
@@ -98,12 +100,12 @@ test("builds an opportunity radar with keywords, queries, platforms and organiza
   assert.ok(radar.googleQueries.some((query) => query.includes("reliefweb.int")));
   assert.ok(radar.platforms.length > 0);
   assert.ok(radar.organizationsToWatch.length > 0);
-  assert.match(radar.automationNote, /recherche web d'offres|sources publiques ou autorisées/);
-  assert.match(radar.automationNote, /Aucune connexion à LinkedIn|aucun mot de passe/);
-  assert.match(radar.automationNote, /fraîcheur, pertinence et fiabilité/);
+  assert.match(radar.automationNote, /offres réelles|sources publiques connectées/);
+  assert.match(radar.automationNote, /sans connexion à LinkedIn|sans mot de passe/);
+  assert.match(radar.automationNote, /source d'origine/);
 });
 
-test("builds opportunity radar pistes from a cv when no domain is provided", () => {
+test("builds an opportunity radar profile from a cv when no domain is provided", () => {
   const radar = buildOpportunityRadar({
     cvText: fixture.cv,
     location: "Ouagadougou, Burkina Faso",
@@ -120,6 +122,43 @@ test("builds opportunity radar pistes from a cv when no domain is provided", () 
   assert.ok(
     radar.keywords.some((keyword) => /projet|communication|excel|organisation/i.test(keyword))
   );
+});
+
+test("builds internal offer search queries and scores real offer links", () => {
+  const radar = buildOpportunityRadar({
+    cvText:
+      "Profil commercial administratif. Experience relation client, vente, gestion administrative, accueil, comptabilite courante, excel et communication.",
+    opportunityType: "Stage",
+    sector: "general",
+    level: "Étudiant / stage"
+  });
+  const queries = buildOfferSearchQueries(radar);
+  assert.ok(queries.some((query) => /commercial|sales|administr/i.test(query)));
+
+  const relevant = scoreSearchOffer(radar, {
+    source: "Remotive",
+    sourceReliability: 82,
+    title: "Administrative Sales Assistant",
+    company: "Example Co",
+    location: "Remote",
+    type: "Full time",
+    date: new Date().toISOString(),
+    url: "https://example.com/job",
+    description: "Customer service, sales administration, accounting and communication."
+  });
+  const irrelevant = scoreSearchOffer(radar, {
+    source: "Remotive",
+    sourceReliability: 82,
+    title: "Senior Backend Developer",
+    company: "Example Tech",
+    location: "Remote",
+    type: "Full time",
+    date: new Date().toISOString(),
+    url: "https://example.com/dev",
+    description: "Build APIs in Go and Kubernetes."
+  });
+  assert.ok(relevant.score > irrelevant.score);
+  assert.ok(relevant.matchedTerms.length > 0);
 });
 
 test("falls back to a general sector when none is provided", () => {

@@ -17,7 +17,7 @@ Transformer une offre d'emploi en candidature ciblée, cohérente et prête à a
 - estime une compatibilité ATS pédagogique ;
 - analyse la lettre de motivation ;
 - analyse un résumé LinkedIn ;
-- génère des pistes de recherche avec le Radar Emploi & Stage, même avec un CV seul ;
+- recherche des offres réelles avec le Radar Emploi & Stage, même avec un CV seul ;
 - génère des recommandations prioritaires ;
 - prépare des questions d'entretien ;
 - exporte le rapport en Markdown.
@@ -43,7 +43,7 @@ Les lecteurs PDF/DOCX sont chargés côté navigateur via CDN dans cette version
 Le Radar peut fonctionner de deux façons :
 
 - avec une localisation, un domaine/métier, un niveau et un secteur ;
-- avec un CV seul : le prototype extrait le texte du CV, détecte des domaines probables, des compétences visibles et un secteur probable, puis génère des mots-clés, des requêtes web et des plateformes à consulter.
+- avec un CV seul : le prototype extrait le texte du CV, détecte des domaines probables, des compétences visibles et un secteur probable, puis recherche des offres réelles dans les sources connectées.
 
 Ce mode sert surtout aux candidatures spontanées ou aux candidats qui veulent savoir où chercher avant d'avoir une offre précise. Il ne remplace pas l'analyse complète d'une candidature : dès qu'une vraie offre existe, le score doit rester calculé par rapport à cette offre.
 
@@ -51,9 +51,9 @@ Ce mode sert surtout aux candidatures spontanées ou aux candidats qui veulent s
 
 Le positionnement cible du Radar est un moteur de veille d'offres, pas une connexion à LinkedIn. Il ne doit pas demander de mot de passe, ne doit pas automatiser un compte utilisateur et doit toujours renvoyer vers la source d'origine de l'offre.
 
-Dans la version actuelle, le Radar prépare la recherche : il génère des mots-clés, des requêtes web, des plateformes et des types d'organisations à surveiller. La collecte automatique des offres n'est pas encore implémentée.
+Dans la version actuelle, le Radar interroge des sources publiques accessibles sans compte (Remotive et Arbeitnow), filtre les annonces par pertinence avec le CV, puis affiche uniquement des liens d'offres réelles. Si aucune offre suffisamment pertinente n'est trouvée, l'interface affiche un message d'absence de résultat.
 
-La prochaine étape produit consiste à brancher des sources publiques ou autorisées pour récupérer des offres récentes, les dédupliquer, vérifier les liens, puis les classer par fraîcheur, pertinence et fiabilité perçue de la source.
+La prochaine étape produit consiste à brancher des sources locales/régionales autorisées, par exemple des jobboards Afrique francophone ou des flux partenaires, puis à renforcer la vérification active des liens et la couverture géographique.
 
 ## Logique d'évaluation
 
@@ -124,8 +124,8 @@ docs/
 
 - ajouter un OCR pour les PDF scannés comme des images ;
 - brancher une vraie API IA ;
-- brancher le moteur de recherche web d'offres sur des sources publiques ou autorisées ;
-- dédupliquer et classer les offres par fraîcheur, pertinence et fiabilité ;
+- brancher des sources locales/régionales autorisées pour l'Afrique francophone ;
+- ajouter une vérification active des liens d'offres avant affichage ;
 - ajouter un historique local des candidatures ;
 - permettre l'export PDF ;
 - ajouter authentification et paiement ;

@@ -401,6 +401,7 @@
   var opportunityStatus = document.querySelector("[data-opportunity-status]");
   var opportunityList = document.querySelector("[data-opportunity-list]");
   var opportunities = [];
+  var currentRadarSearch = 0;
 
   function radarField(name) {
     return radarForm.querySelector("[data-radar-field='" + name + "']");
@@ -445,7 +446,7 @@
         }
         radarField("cvText").value = text;
         setRadarCvStatus("CV extrait : " + text.length + " caractères depuis " + file.name + ".", "ok");
-        radarStatus.textContent = "CV Radar importé. Tu peux générer les pistes.";
+        radarStatus.textContent = "CV Radar importé. Tu peux rechercher les offres.";
         radarStatus.dataset.tone = "ok";
       })
       .catch(function (error) {
@@ -455,53 +456,184 @@
       });
   }
 
-  function copyToClipboard(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text);
-    }
-    var helper = document.createElement("textarea");
-    helper.value = text;
-    helper.setAttribute("readonly", "");
-    helper.style.position = "absolute";
-    helper.style.left = "-9999px";
-    document.body.appendChild(helper);
-    helper.select();
-    document.execCommand("copy");
-    document.body.removeChild(helper);
-    return Promise.resolve();
+  function stripHtml(value) {
+    var template = document.createElement("template");
+    template.innerHTML = String(value || "");
+    return (template.content.textContent || "").replace(/\s+/g, " ").trim();
   }
 
-  function tagsForCopy(items) {
-    if (!items || !items.length) return '<span class="tag muted-tag">Aucun</span>';
-    return items
-      .map(function (item) {
-        return (
-          '<button type="button" class="tag tag-copy" data-copy="' +
-          escapeHtml(item) +
-          '">' +
-          escapeHtml(item) +
-          "</button>"
-        );
+  function fetchJson(url) {
+    var controller = new AbortController();
+    var timeout = window.setTimeout(function () {
+      controller.abort();
+    }, 12000);
+    return fetch(url, { signal: controller.signal })
+      .then(function (response) {
+        if (!response.ok) {
+          throw new Error("Réponse " + response.status);
+        }
+        return response.json();
       })
-      .join("");
+      .finally(function () {
+        window.clearTimeout(timeout);
+      });
   }
 
-  function queryList(items) {
-    if (!items || !items.length) return '<p class="muted">Aucune requête générée.</p>';
+  function normalizeRemotiveJob(job) {
+    return {
+      id: "remotive:" + job.id,
+      source: "Remotive",
+      sourceReliability: 82,
+      title: job.title || "Offre sans titre",
+      company: job.company_name || "Organisation non précisée",
+      location: job.candidate_required_location || "Remote",
+      type: job.job_type || job.category || "",
+      date: job.publication_date || "",
+      url: job.url || "",
+      description: stripHtml(job.description || "")
+    };
+  }
+
+  function normalizeArbeitnowJob(job) {
+    return {
+      id: "arbeitnow:" + (job.slug || job.url || job.title),
+      source: "Arbeitnow",
+      sourceReliability: 76,
+      title: job.title || "Offre sans titre",
+      company: job.company_name || "Organisation non précisée",
+      location: job.location || (job.remote ? "Remote" : ""),
+      type: (job.job_types || job.tags || []).join(", "),
+      date: job.created_at ? new Date(job.created_at * 1000).toISOString() : "",
+      url: job.url || "",
+      description: stripHtml(job.description || "")
+    };
+  }
+
+  async function searchRemotiveOffers(queries) {
+    var offers = [];
+    for (var index = 0; index < queries.length; index += 1) {
+      var url = "https://remotive.com/api/remote-jobs?limit=20&search=" + encodeURIComponent(queries[index]);
+      var data = await fetchJson(url);
+      offers = offers.concat((data.jobs || []).map(normalizeRemotiveJob));
+    }
+    return offers;
+  }
+
+  async function searchArbeitnowOffers() {
+    var data = await fetchJson("https://www.arbeitnow.com/api/job-board-api");
+    return (data.data || []).map(normalizeArbeitnowJob);
+  }
+
+  function dedupeOffers(offers) {
+    var seen = {};
+    return offers.filter(function (offer) {
+      var key = (offer.url || offer.source + ":" + offer.title + ":" + offer.company).toLowerCase();
+      if (!key || seen[key]) return false;
+      seen[key] = true;
+      return true;
+    });
+  }
+
+  async function searchRealOffers(radar) {
+    var queries = window.CareerCoach360.buildOfferSearchQueries(radar);
+    var sourceErrors = [];
+    var sourceResults = await Promise.allSettled([
+      searchRemotiveOffers(queries),
+      searchArbeitnowOffers()
+    ]);
+    var offers = [];
+
+    sourceResults.forEach(function (result, index) {
+      var sourceName = index === 0 ? "Remotive" : "Arbeitnow";
+      if (result.status === "fulfilled") {
+        offers = offers.concat(result.value);
+      } else {
+        sourceErrors.push(sourceName + " indisponible");
+      }
+    });
+
+    var scoredOffers = dedupeOffers(offers)
+      .map(function (offer) {
+        var match = window.CareerCoach360.scoreSearchOffer(radar, offer);
+        return Object.assign({}, offer, {
+          score: match.score,
+          matchedTerms: match.matchedTerms,
+          titleMatchedTerms: match.titleMatchedTerms
+        });
+      })
+      .filter(function (offer) {
+        return offer.url && offer.score >= 50 && (offer.titleMatchedTerms.length > 0 || offer.matchedTerms.length >= 2);
+      })
+      .sort(function (a, b) {
+        return b.score - a.score || Date.parse(b.date || 0) - Date.parse(a.date || 0);
+      })
+      .slice(0, 10);
+
+    return {
+      offers: scoredOffers,
+      queries: queries,
+      sourceErrors: sourceErrors,
+      sources: ["Remotive", "Arbeitnow"]
+    };
+  }
+
+  function formatOfferDate(value) {
+    if (!value) return "Date non précisée";
+    var date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Date non précisée";
+    return date.toLocaleDateString("fr-FR", { year: "numeric", month: "short", day: "numeric" });
+  }
+
+  function renderOfferList(offers) {
+    if (!offers.length) {
+      return (
+        '<div class="section-card warning"><h3>Aucune offre trouvée</h3><p>' +
+        "Je n'ai pas trouvé d'offres réelles suffisamment pertinentes pour ce CV dans les sources connectées. " +
+        "Ce résultat ne signifie pas qu'il n'existe aucune offre sur Internet : seulement que les sources vérifiées du Radar n'ont rien retourné d'exploitable pour ce profil." +
+        "</p></div>"
+      );
+    }
     return (
-      '<ul class="query-list">' +
-      items
-        .map(function (item) {
+      '<div class="section-card"><h3>Offres réelles trouvées</h3><div class="real-offer-list">' +
+      offers
+        .map(function (offer) {
           return (
-            '<li class="query-row"><code>' +
-            escapeHtml(item) +
-            '</code><button type="button" class="ghost-button" data-copy="' +
-            escapeHtml(item) +
-            '">Copier</button></li>'
+            '<article class="real-offer-card"><div><p class="eyebrow">' +
+            escapeHtml(offer.source) +
+            "</p><h4>" +
+            escapeHtml(offer.title) +
+            "</h4><p>" +
+            escapeHtml(offer.company) +
+            " · " +
+            escapeHtml(offer.location || "Localisation non précisée") +
+            "</p><p class=\"muted\">Publié : " +
+            escapeHtml(formatOfferDate(offer.date)) +
+            " · Score Radar : " +
+            offer.score +
+            "/100</p><div class=\"tags\">" +
+            tags(offer.matchedTerms) +
+            '</div></div><a class="ghost-button offer-link" href="' +
+            escapeHtml(offer.url) +
+            '" target="_blank" rel="noopener noreferrer">Voir l\'offre</a></article>'
           );
         })
         .join("") +
-      "</ul>"
+      "</div></div>"
+    );
+  }
+
+  function renderSearchSourceNote(searchResult) {
+    var errors = searchResult.sourceErrors && searchResult.sourceErrors.length
+      ? " Sources indisponibles : " + searchResult.sourceErrors.join(", ") + "."
+      : "";
+    return (
+      '<div class="section-card warning"><h3>Sources vérifiées</h3><p>' +
+      "Le Radar a interrogé les sources publiques connectées : " +
+      escapeHtml((searchResult.sources || []).join(", ")) +
+      ". Aucun compte LinkedIn, aucun mot de passe et aucune automatisation de compte ne sont utilisés. " +
+      "Les liens renvoient vers la source d'origine pour vérifier l'annonce et candidater." +
+      escapeHtml(errors) +
+      "</p></div>"
     );
   }
 
@@ -520,32 +652,27 @@
     );
   }
 
-  function renderRadarReport(radar) {
+  function renderRadarLoading(radar) {
     radarEmpty.hidden = true;
     radarReport.hidden = false;
     radarReport.innerHTML =
       renderInferredRadarProfile(radar) +
-      '<div class="section-card"><h3>Mots-clés de recherche</h3><div class="tags">' +
-      tagsForCopy(radar.keywords) +
-      "</div></div>" +
-      '<div class="section-card"><h3>Requêtes web prêtes à copier</h3>' +
-      queryList(radar.googleQueries) +
-      "</div>" +
-      '<div class="section-card"><h3>Plateformes recommandées (' +
-      escapeHtml(radar.sector.label) +
-      ")</h3>" +
-      list(radar.platforms) +
-      "</div>" +
-      '<div class="section-card"><h3>Organisations à surveiller</h3>' +
-      list(radar.organizationsToWatch) +
-      "</div>" +
-      '<div class="section-card warning"><h3>Recherche web d\'offres</h3><p>' +
-      escapeHtml(radar.automationNote) +
-      "</p></div>";
+      '<div class="section-card"><h3>Recherche des offres en cours</h3><p class="muted">Le Radar interroge les sources publiques connectées et filtre les résultats pour ne garder que les liens exploitables.</p></div>';
   }
 
-  radarForm.addEventListener("submit", function (event) {
+  function renderRadarReport(radar, searchResult) {
+    radarEmpty.hidden = true;
+    radarReport.hidden = false;
+    radarReport.innerHTML =
+      renderInferredRadarProfile(radar) +
+      renderOfferList(searchResult.offers || []) +
+      renderSearchSourceNote(searchResult);
+  }
+
+  radarForm.addEventListener("submit", async function (event) {
     event.preventDefault();
+    var searchId = currentRadarSearch + 1;
+    currentRadarSearch = searchId;
     var input = readRadarInput();
     var error = validateRadarInput(input);
     if (error) {
@@ -554,9 +681,28 @@
       return;
     }
     var radar = window.CareerCoach360.buildOpportunityRadar(input);
-    renderRadarReport(radar);
-    radarStatus.textContent = radar.inferredFromCv ? "Pistes générées depuis le CV." : "Pistes générées.";
-    radarStatus.dataset.tone = "ok";
+    renderRadarLoading(radar);
+    radarStatus.textContent = "Analyse du CV terminée. Recherche d'offres réelles en cours...";
+    radarStatus.dataset.tone = "";
+
+    try {
+      var searchResult = await searchRealOffers(radar);
+      if (searchId !== currentRadarSearch) return;
+      renderRadarReport(radar, searchResult);
+      radarStatus.textContent = searchResult.offers.length
+        ? searchResult.offers.length + " offre(s) réelle(s) trouvée(s)."
+        : "Aucune offre trouvée en fonction de ce CV.";
+      radarStatus.dataset.tone = searchResult.offers.length ? "ok" : "bad";
+    } catch (error) {
+      if (searchId !== currentRadarSearch) return;
+      radarReport.innerHTML =
+        renderInferredRadarProfile(radar) +
+        '<div class="section-card warning"><h3>Recherche indisponible</h3><p>' +
+        escapeHtml("Je n'ai pas pu interroger les sources d'offres pour le moment. Réessaie plus tard.") +
+        "</p></div>";
+      radarStatus.textContent = "Recherche d'offres indisponible.";
+      radarStatus.dataset.tone = "bad";
+    }
   });
 
   if (radarCvFileInput) {
@@ -564,21 +710,6 @@
       importRadarCv(radarCvFileInput);
     });
   }
-
-  radarReport.addEventListener("click", function (event) {
-    var trigger = event.target.closest("[data-copy]");
-    if (!trigger) return;
-    var text = trigger.getAttribute("data-copy");
-    copyToClipboard(text)
-      .then(function () {
-        radarStatus.textContent = "Copié dans le presse-papiers.";
-        radarStatus.dataset.tone = "ok";
-      })
-      .catch(function () {
-        radarStatus.textContent = "Impossible de copier automatiquement, sélectionne le texte manuellement.";
-        radarStatus.dataset.tone = "bad";
-      });
-  });
 
   function opportunityField(name) {
     return opportunityForm.querySelector("[data-opportunity-field='" + name + "']");

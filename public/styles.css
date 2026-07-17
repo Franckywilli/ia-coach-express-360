@@ -570,47 +570,46 @@ textarea:focus {
   white-space: nowrap;
 }
 
-.tag-copy {
-  appearance: none;
-  cursor: pointer;
-}
-
-.query-list {
-  display: grid;
-  gap: 8px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.query-row {
-  align-items: center;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  display: flex;
-  gap: 10px;
-  justify-content: space-between;
-  padding: 9px 11px;
-}
-
-.query-row code {
-  color: #efe8da;
-  flex: 1;
-  font-size: 0.86rem;
-  overflow-wrap: anywhere;
-}
-
-.query-row .ghost-button {
-  flex-shrink: 0;
-}
-
 .opportunity-list {
   display: grid;
   gap: 12px;
   list-style: none;
   margin: 14px 0 0;
   padding: 0;
+}
+
+.real-offer-list {
+  display: grid;
+  gap: 12px;
+}
+
+.real-offer-card {
+  align-items: start;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 14px;
+}
+
+.real-offer-card h4 {
+  color: var(--ink);
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 1rem;
+  margin: 0 0 7px;
+}
+
+.real-offer-card p {
+  margin-bottom: 8px;
+}
+
+.offer-link {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .opportunity-head {
@@ -824,9 +823,10 @@ li {
     white-space: normal;
   }
 
-  .query-row,
+  .real-offer-card,
   .opportunity-head {
     align-items: stretch;
     flex-direction: column;
+    grid-template-columns: 1fr;
   }
 }

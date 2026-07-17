@@ -78,6 +78,19 @@
     }
   ];
 
+  var OFFER_SEARCH_ALIASES = {
+    commercial: ["sales", "sales assistant", "customer service", "business development"],
+    administration: ["administrative assistant", "office assistant", "operations assistant"],
+    communication: ["communications", "marketing communications", "community manager"],
+    "finance comptabilite": ["accounting", "finance assistant", "accounts payable"],
+    comptabilite: ["accounting", "bookkeeping", "accounts payable"],
+    informatique: ["IT support", "software", "developer"],
+    logistique: ["logistics", "supply chain", "operations"],
+    "gestion de projet": ["project assistant", "project coordinator", "project manager"],
+    "suivi evaluation": ["monitoring evaluation", "data collection", "M&E assistant"],
+    anglais: ["french language", "bilingual french"]
+  };
+
   function normalize(text) {
     return String(text || "")
       .toLowerCase()
@@ -506,6 +519,81 @@
     return parts.filter(Boolean).join(" ").trim();
   }
 
+  function offerSearchTerms(radar) {
+    radar = radar || {};
+    var profile = radar.inferredProfile || {};
+    var baseTerms = unique(
+      (profile.domains || [])
+        .concat(profile.skills || [])
+        .concat(profile.keywords || [])
+        .concat(profile.domain ? [profile.domain] : [])
+    );
+    var aliases = [];
+    baseTerms.forEach(function (term) {
+      Object.keys(OFFER_SEARCH_ALIASES).forEach(function (key) {
+        if (containsTerm(term, key) || containsTerm(key, term)) {
+          aliases = aliases.concat(OFFER_SEARCH_ALIASES[key]);
+        }
+      });
+    });
+    return unique(baseTerms.concat(aliases)).slice(0, 18);
+  }
+
+  function buildOfferSearchQueries(radar) {
+    radar = radar || {};
+    var profile = radar.inferredProfile || {};
+    var terms = offerSearchTerms(radar);
+    var primary = (profile.domains || []).slice(0, 3);
+    var aliases = terms.filter(function (term) {
+      return primary.indexOf(term) === -1;
+    });
+    return unique(primary.concat(aliases)).slice(0, 5);
+  }
+
+  function dateFreshnessScore(dateValue) {
+    var time = Date.parse(dateValue || "");
+    if (!time) return 6;
+    var days = Math.floor((Date.now() - time) / 86400000);
+    if (days <= 14) return 28;
+    if (days <= 45) return 20;
+    if (days <= 90) return 12;
+    return 4;
+  }
+
+  function scoreSearchOffer(radar, offer) {
+    offer = offer || {};
+    var terms = offerSearchTerms(radar);
+    var titleText = [
+      offer.title,
+      offer.type
+    ].join(" ");
+    var haystack = [
+      offer.title,
+      offer.company,
+      offer.location,
+      offer.type,
+      offer.source,
+      offer.description
+    ].join(" ");
+    var titleMatchedTerms = terms.filter(function (term) {
+      return containsTerm(titleText, term);
+    });
+    var bodyMatchedTerms = terms.filter(function (term) {
+      return containsTerm(haystack, term);
+    });
+    var matchedTerms = unique(titleMatchedTerms.concat(bodyMatchedTerms));
+    var sourceScore = Math.min(24, Math.round((offer.sourceReliability || 65) * 0.24));
+    var urlScore = /^https?:\/\//i.test(offer.url || "") ? 12 : 0;
+    var matchScore = Math.min(40, titleMatchedTerms.length * 14 + Math.max(0, bodyMatchedTerms.length - titleMatchedTerms.length) * 4);
+    var freshnessScore = dateFreshnessScore(offer.date);
+    return {
+      score: Math.min(100, matchScore + freshnessScore + sourceScore + urlScore),
+      matchedTerms: unique(matchedTerms).slice(0, 8),
+      titleMatchedTerms: unique(titleMatchedTerms).slice(0, 8),
+      freshnessScore: freshnessScore
+    };
+  }
+
   function inferRadarProfileFromCv(cvText) {
     if (!String(cvText || "").trim()) {
       return {
@@ -608,7 +696,7 @@
       platforms: SECTOR_PLATFORMS[sectorId] || SECTOR_PLATFORMS.general,
       organizationsToWatch: SECTOR_ORG_CATEGORIES[sectorId] || SECTOR_ORG_CATEGORIES.general,
       automationNote:
-        "Le radar prépare une recherche web d'offres à partir de sources publiques ou autorisées : mots-clés, requêtes et plateformes à consulter. Aucune connexion à LinkedIn, aucun mot de passe, aucune automatisation de compte. La collecte automatique, la vérification des liens et le classement par fraîcheur, pertinence et fiabilité seront ajoutés dans une prochaine étape, avec redirection vers la source d'origine."
+        "Le radar recherche des offres réelles auprès des sources publiques connectées, sans connexion à LinkedIn, sans mot de passe et sans automatisation de compte. Les liens affichés renvoient vers la source d'origine pour vérification et candidature. Si aucune offre n'apparaît, cela signifie que les sources connectées n'ont pas trouvé d'annonce suffisamment pertinente pour ce CV."
     };
   }
 
@@ -631,6 +719,8 @@
     analyzeApplication: analyzeApplication,
     toMarkdown: toMarkdown,
     buildOpportunityRadar: buildOpportunityRadar,
+    buildOfferSearchQueries: buildOfferSearchQueries,
+    scoreSearchOffer: scoreSearchOffer,
     scoreOpportunity: scoreOpportunity,
     OPPORTUNITY_TYPES: OPPORTUNITY_TYPES,
     EXPERIENCE_LEVELS: EXPERIENCE_LEVELS
