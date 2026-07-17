@@ -88,16 +88,18 @@ button:hover {
 }
 
 .brand {
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
 
 .brand-mark {
-  border-radius: 10px;
+  border-radius: 8px;
   display: block;
   flex: 0 0 auto;
-  height: 42px;
-  width: 42px;
+  height: auto;
+  max-height: 48px;
+  object-fit: contain;
+  width: min(178px, 42vw);
 }
 
 .brand strong,
