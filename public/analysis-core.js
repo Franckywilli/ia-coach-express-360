@@ -12,7 +12,7 @@
   var SECTOR_PATTERNS = [
     {
       id: "ong",
-      label: "ONG / developpement",
+      label: "ONG / développement",
       terms: ["ong", "association", "humanitaire", "developpement", "projet", "terrain", "bailleur", "communautaire", "beneficiaires"]
     },
     {
@@ -22,12 +22,12 @@
     },
     {
       id: "private",
-      label: "Entreprise privee",
+      label: "Entreprise privée",
       terms: ["entreprise", "commercial", "client", "vente", "business", "performance", "chiffre", "marketing", "croissance"]
     },
     {
       id: "remote",
-      label: "International / remote",
+      label: "International / télétravail",
       terms: ["remote", "distance", "anglais", "international", "freelance", "teletravail", "global"]
     }
   ];
@@ -121,7 +121,7 @@
     }).sort(function (a, b) {
       return b.score - a.score;
     });
-    return scored[0] && scored[0].score > 0 ? scored[0] : { id: "general", label: "Generaliste", score: 0 };
+    return scored[0] && scored[0].score > 0 ? scored[0] : { id: "general", label: "Généraliste", score: 0 };
   }
 
   function extractTitle(jobText) {
@@ -165,7 +165,7 @@
     var normalized = normalize(cvText);
     var checks = [
       {
-        label: "Rubrique experiences visible",
+        label: "Rubrique expériences visible",
         passed: /experience|experiences|parcours|emploi/.test(normalized)
       },
       {
@@ -173,11 +173,11 @@
         passed: /formation|diplome|universite|ecole|licence|master|baccalaureat/.test(normalized)
       },
       {
-        label: "Competences visibles",
+        label: "Compétences visibles",
         passed: /competence|competences|skills|outils|logiciels/.test(normalized)
       },
       {
-        label: "Mots-cles de l'offre presents",
+        label: "Mots-clés de l'offre présents",
         passed: overlap(jobKeywords, cvText).matched.length >= Math.max(2, Math.ceil(jobKeywords.length * 0.35))
       },
       {
@@ -191,7 +191,7 @@
     return {
       score: scoreFromRatio(passed, checks.length),
       checks: checks,
-      note: "Estimation pedagogique, pas le score reel d'un logiciel ATS."
+      note: "Estimation pédagogique, pas le score réel d'un logiciel ATS."
     };
   }
 
@@ -252,13 +252,13 @@
       genericSignals: genericFound,
       length: length,
       recommendations: [
-        "Relier chaque argument a une mission precise de l'offre.",
-        "Utiliser uniquement des experiences presentes dans le CV.",
-        "Remplacer les phrases generales par 2 preuves concretes.",
-        job.sector.id === "ong" ? "Montrer la comprehension de la mission sociale ou terrain." : "",
-        job.sector.id === "public" ? "Garder un style formel et verifier les pieces demandees." : "",
-        job.sector.id === "private" ? "Mettre en avant les resultats et l'impact mesurable." : "",
-        job.sector.id === "remote" ? "Mettre en avant l'autonomie, l'anglais et l'experience multiculturelle ou a distance." : ""
+        "Relier chaque argument à une mission précise de l'offre.",
+        "Utiliser uniquement des expériences présentes dans le CV.",
+        "Remplacer les phrases générales par 2 preuves concrètes.",
+        job.sector.id === "ong" ? "Montrer la compréhension de la mission sociale ou terrain." : "",
+        job.sector.id === "public" ? "Garder un style formel et vérifier les pièces demandées." : "",
+        job.sector.id === "private" ? "Mettre en avant les résultats et l'impact mesurable." : "",
+        job.sector.id === "remote" ? "Mettre en avant l'autonomie, l'anglais et l'expérience multiculturelle ou à distance." : ""
       ].filter(Boolean)
     };
   }
@@ -281,12 +281,12 @@
       cvSkillsAligned: cvMatch.matched,
       cvSkillsMissing: cvMatch.missing.slice(0, 6),
       recommendations: [
-        "Aligner le titre LinkedIn avec le poste vise.",
-        "Ajouter 4 a 6 mots-cles de l'offre dans la section Infos si cela reste vrai.",
-        "Mettre a jour les experiences les plus proches du poste.",
-        "Publier un court post lie au secteur vise pour renforcer la visibilite.",
+        "Aligner le titre LinkedIn avec le poste visé.",
+        "Ajouter 4 à 6 mots-clés de l'offre dans la section Infos si cela reste vrai.",
+        "Mettre à jour les expériences les plus proches du poste.",
+        "Publier un court post lié au secteur visé pour renforcer la visibilité.",
         cvMatch.missing.length
-          ? "Reprendre sur LinkedIn les competences deja visibles sur le CV (" +
+          ? "Reprendre sur LinkedIn les compétences déjà visibles sur le CV (" +
             cvMatch.missing.slice(0, 3).join(", ") +
             ") si elles sont toujours vraies."
           : ""
@@ -297,43 +297,43 @@
   function priorityActions(job, cv, letter, linkedIn) {
     var actions = [];
     cv.missingTechnicalSkills.slice(0, 3).forEach(function (skill) {
-      actions.push("CV: rendre visible la competence ou l'outil '" + skill + "' seulement si tu le maitrises vraiment.");
+      actions.push("CV : rendre visible la compétence ou l'outil '" + skill + "' seulement si tu le maîtrises vraiment.");
     });
     cv.missingKeywords.slice(0, 3).forEach(function (term) {
-      actions.push("CV: integrer naturellement le mot-cle '" + term + "' si ton parcours le justifie.");
+      actions.push("CV : intégrer naturellement le mot-clé '" + term + "' si ton parcours le justifie.");
     });
     if (letter.score < 70) {
-      actions.push("Lettre: personnaliser l'introduction avec le poste, l'organisation et une mission precise.");
+      actions.push("Lettre : personnaliser l'introduction avec le poste, l'organisation et une mission précise.");
     }
     if (linkedIn.score < 70) {
-      actions.push("LinkedIn: aligner le titre et la section Infos avec le metier vise.");
+      actions.push("LinkedIn : aligner le titre et la section Infos avec le métier visé.");
     }
-    actions.push("Entretien: preparer un exemple concret pour chaque competence prioritaire de l'offre.");
+    actions.push("Entretien : préparer un exemple concret pour chaque compétence prioritaire de l'offre.");
     return unique(actions).slice(0, 7);
   }
 
   function interviewPrep(job, cv) {
     var terms = unique(job.technicalSkills.concat(job.softSkills, job.keywords.map(function (item) { return item.term; }))).slice(0, 8);
     return {
-      pitch: "Je suis un profil interesse par " + job.title + ", avec des experiences a relier clairement aux missions du poste. Mon objectif est de montrer des preuves concretes, pas seulement des qualites generales.",
+      pitch: "Je suis un profil intéressé par " + job.title + ", avec des expériences à relier clairement aux missions du poste. Mon objectif est de montrer des preuves concrètes, pas seulement des qualités générales.",
       questions: terms.slice(0, 6).map(function (term) {
-        return "Pouvez-vous donner un exemple ou vous avez utilise " + term + " dans une situation concrete ?";
+        return "Pouvez-vous donner un exemple où vous avez utilisé " + term + " dans une situation concrète ?";
       }),
       sensitivePoints: cv.missingKeywords.slice(0, 4).map(function (term) {
-        return "Le recruteur peut questionner votre niveau sur: " + term + ". Preparez une reponse honnete.";
+        return "Le recruteur peut questionner votre niveau sur : " + term + ". Préparez une réponse honnête.";
       }),
       candidateQuestions: [
         "Quels sont les objectifs prioritaires du poste sur les 3 premiers mois ?",
-        "Quels outils ou methodes l'equipe utilise-t-elle au quotidien ?",
-        "Comment mesurez-vous la reussite sur ce poste ?"
+        "Quels outils ou méthodes l'équipe utilise-t-elle au quotidien ?",
+        "Comment mesurez-vous la réussite sur ce poste ?"
       ]
     };
   }
 
   function verdict(score) {
-    if (score >= 78) return { level: "strong", title: "Candidature bien ciblee" };
-    if (score >= 58) return { level: "medium", title: "Bonne base a renforcer" };
-    return { level: "weak", title: "Candidature trop generale" };
+    if (score >= 78) return { level: "strong", title: "Candidature bien ciblée" };
+    if (score >= 58) return { level: "medium", title: "Bonne base à renforcer" };
+    return { level: "weak", title: "Candidature trop générale" };
   }
 
   function analyzeApplication(input) {
@@ -353,7 +353,7 @@
       priorityActions: priorityActions(job, cv, letter, linkedIn),
       interview: interviewPrep(job, cv),
       generatedAt: new Date().toISOString(),
-      safetyNote: "L'outil aide a mieux presenter les elements reels du candidat. Il ne doit jamais inventer de competence, diplome ou experience."
+      safetyNote: "L'outil aide à mieux présenter les éléments réels du candidat. Il ne doit jamais inventer de compétence, diplôme ou expérience."
     };
   }
 
@@ -361,49 +361,163 @@
     function list(items) {
       return (items || []).map(function (item) {
         return "- " + item;
-      }).join("\n") || "- Aucun element detecte.";
+      }).join("\n") || "- Aucun élément détecté.";
     }
 
     return [
       "# Rapport IA Coach Express 360",
       "",
-      "**Poste cible:** " + report.job.title,
-      "**Score global:** " + report.globalScore + "/100 - " + report.verdict.title,
-      "**Secteur detecte:** " + report.job.sector.label,
+      "**Poste cible :** " + report.job.title,
+      "**Score global :** " + report.globalScore + "/100 - " + report.verdict.title,
+      "**Secteur détecté :** " + report.job.sector.label,
       "",
-      "## Competences et mots-cles de l'offre",
+      "## Compétences et mots-clés de l'offre",
       list(report.job.keywords.slice(0, 12).map(function (item) { return item.term; })),
       "",
       "## Analyse CV",
-      "- Score: " + report.cv.score + "/100",
-      "- Mots-cles presents: " + (report.cv.matchedKeywords.join(", ") || "aucun"),
-      "- Mots-cles manquants: " + (report.cv.missingKeywords.join(", ") || "aucun"),
-      "- Compatibilite ATS pedagogique: " + report.cv.ats.score + "/100",
+      "- Score : " + report.cv.score + "/100",
+      "- Mots-clés présents : " + (report.cv.matchedKeywords.join(", ") || "aucun"),
+      "- Mots-clés manquants : " + (report.cv.missingKeywords.join(", ") || "aucun"),
+      "- Compatibilité ATS pédagogique : " + report.cv.ats.score + "/100",
       "",
       "## Analyse lettre",
-      "- Score: " + report.letter.score + "/100",
-      "- Passages a renforcer: " + (report.letter.missingKeywords.join(", ") || "aucun"),
+      "- Score : " + report.letter.score + "/100",
+      "- Passages à renforcer : " + (report.letter.missingKeywords.join(", ") || "aucun"),
       "",
       "## Analyse LinkedIn",
-      "- Score: " + report.linkedIn.score + "/100",
-      "- Mots-cles a considerer: " + (report.linkedIn.missingKeywords.join(", ") || "aucun"),
-      "- Competences du CV a reprendre sur LinkedIn: " + (report.linkedIn.cvSkillsMissing.join(", ") || "aucune"),
+      "- Score : " + report.linkedIn.score + "/100",
+      "- Mots-clés à considérer : " + (report.linkedIn.missingKeywords.join(", ") || "aucun"),
+      "- Compétences du CV à reprendre sur LinkedIn : " + (report.linkedIn.cvSkillsMissing.join(", ") || "aucune"),
       "",
       "## Actions prioritaires",
       list(report.priorityActions),
       "",
-      "## Preparation entretien",
+      "## Préparation entretien",
       report.interview.pitch,
       "",
-      "Questions probables:",
+      "Questions probables :",
       list(report.interview.questions),
       "",
-      "Questions a poser au recruteur:",
+      "Questions à poser au recruteur :",
       list(report.interview.candidateQuestions),
       "",
-      "## Note de securite",
+      "## Note de sécurité",
       report.safetyNote
     ].join("\n");
+  }
+
+  var OPPORTUNITY_TYPES = ["Stage", "Premier emploi", "Emploi", "Volontariat", "Mission freelance"];
+
+  var EXPERIENCE_LEVELS = [
+    "Étudiant / stage",
+    "Junior (0-2 ans)",
+    "Intermédiaire (2-5 ans)",
+    "Senior (5 ans et plus)"
+  ];
+
+  var SECTOR_ORG_CATEGORIES = {
+    ong: [
+      "Agences des Nations Unies présentes dans la zone",
+      "ONG internationales avec bureau local",
+      "ONG et associations locales actives sur le domaine",
+      "Fondations et bailleurs de fonds",
+      "Réseaux et plateformes de coordination humanitaire"
+    ],
+    public: [
+      "Ministères liés au domaine visé",
+      "Collectivités territoriales et mairies",
+      "Établissements publics et agences gouvernementales",
+      "Concours et appels à candidature de la fonction publique"
+    ],
+    private: [
+      "Entreprises du secteur visé présentes dans la zone",
+      "Cabinets de recrutement locaux",
+      "Groupes régionaux ou multinationaux présents localement",
+      "Startups et PME en croissance dans le domaine"
+    ],
+    remote: [
+      "Entreprises internationales en full remote",
+      "Plateformes de freelance spécialisées",
+      "Organisations avec équipes distribuées",
+      "Communautés professionnelles internationales du domaine"
+    ],
+    general: [
+      "Entreprises et organisations locales actives dans le domaine",
+      "Cabinets de recrutement et agences d'intérim",
+      "Réseaux professionnels et associations sectorielles"
+    ]
+  };
+
+  var SECTOR_PLATFORMS = {
+    ong: ["ReliefWeb", "Devex", "LinkedIn"],
+    public: ["Portail national de la fonction publique du pays visé", "Journal officiel ou avis de recrutement", "LinkedIn"],
+    private: ["LinkedIn", "Indeed"],
+    remote: ["LinkedIn (filtre remote)", "RemoteOK", "We Work Remotely"],
+    general: ["LinkedIn", "Indeed"]
+  };
+
+  function sectorLabelFor(sectorId) {
+    var found = SECTOR_PATTERNS.filter(function (sector) {
+      return sector.id === sectorId;
+    })[0];
+    return found ? found.label : "Généraliste";
+  }
+
+  function quote(value) {
+    return value ? '"' + value + '"' : "";
+  }
+
+  function joinParts(parts) {
+    return parts.filter(Boolean).join(" ").trim();
+  }
+
+  function buildOpportunityRadar(input) {
+    input = input || {};
+    var location = String(input.location || "").trim();
+    var domain = String(input.domain || "").trim();
+    var level = String(input.level || "").trim();
+    var opportunityType = String(input.opportunityType || "").trim();
+    var sectorId = SECTOR_ORG_CATEGORIES[input.sector] ? input.sector : "general";
+    var sectorLabel = sectorLabelFor(sectorId);
+
+    var keywords = unique([
+      joinParts([domain, opportunityType, location]),
+      joinParts([domain, level]),
+      joinParts([domain, sectorLabel]),
+      joinParts(["recrutement", domain, location]),
+      joinParts([opportunityType, sectorLabel, location])
+    ]);
+
+    var googleQueries = unique([
+      joinParts([quote(opportunityType), quote(domain), quote(location)]),
+      joinParts([quote(domain), "recrutement", quote(location)]),
+      joinParts(["site:linkedin.com/jobs", quote(domain), quote(location)]),
+      sectorId === "ong" ? joinParts(["site:reliefweb.int", quote(domain)]) : "",
+      sectorId === "public" ? joinParts([quote(domain), '"appel à candidature"', quote(location)]) : "",
+      sectorId === "remote" ? joinParts([quote(domain), "remote", quote(level)]) : ""
+    ]);
+
+    return {
+      sector: { id: sectorId, label: sectorLabel },
+      keywords: keywords,
+      googleQueries: googleQueries,
+      platforms: SECTOR_PLATFORMS[sectorId] || SECTOR_PLATFORMS.general,
+      organizationsToWatch: SECTOR_ORG_CATEGORIES[sectorId] || SECTOR_ORG_CATEGORIES.general,
+      automationNote:
+        "La recherche automatique d'offres n'est pas encore disponible : elle arrivera plus tard via des API ou des sources autorisées. Ce radar ne se connecte jamais automatiquement à LinkedIn et ne demande jamais de mot de passe. En attendant, copie les requêtes ci-dessus dans un moteur de recherche ou consulte directement les plateformes recommandées."
+    };
+  }
+
+  function scoreOpportunity(cvText, offerText) {
+    var job = analyzeJob(offerText);
+    var cv = analyzeCv(job, cvText);
+    return {
+      title: job.title,
+      sector: job.sector,
+      score: cv.score,
+      matchedKeywords: cv.matchedKeywords,
+      missingKeywords: cv.missingKeywords
+    };
   }
 
   var api = {
@@ -411,7 +525,11 @@
     topKeywords: topKeywords,
     analyzeJob: analyzeJob,
     analyzeApplication: analyzeApplication,
-    toMarkdown: toMarkdown
+    toMarkdown: toMarkdown,
+    buildOpportunityRadar: buildOpportunityRadar,
+    scoreOpportunity: scoreOpportunity,
+    OPPORTUNITY_TYPES: OPPORTUNITY_TYPES,
+    EXPERIENCE_LEVELS: EXPERIENCE_LEVELS
   };
 
   if (typeof module !== "undefined" && module.exports) {

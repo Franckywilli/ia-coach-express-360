@@ -1,44 +1,57 @@
 # IA Coach Express 360
 
-Prototype web statique pour analyser une candidature a partir d'une offre d'emploi, d'un CV, d'une lettre de motivation et d'un profil LinkedIn.
+Prototype web statique pour analyser une candidature à partir d'une offre d'emploi, d'un CV, d'une lettre de motivation et d'un profil LinkedIn.
 
-Le projet sert de premiere brique pour **Carriere Express 360**, une plateforme d'accompagnement a la recherche d'emploi adaptee aux candidats d'Afrique francophone.
+Le projet sert de première brique pour **Carrière Express 360**, une plateforme d'accompagnement à la recherche d'emploi adaptée aux candidats d'Afrique francophone.
 
 ## Promesse
 
-Transformer une offre d'emploi en candidature ciblee, coherente et prete a ameliorer avant l'envoi.
+Transformer une offre d'emploi en candidature ciblée, cohérente et prête à améliorer avant l'envoi.
 
 ## Ce que fait le prototype
 
-- analyse le texte d'une offre d'emploi;
-- detecte les mots-cles et le secteur probable;
-- compare le CV avec l'offre;
-- estime une compatibilite ATS pedagogique;
-- analyse la lettre de motivation;
-- analyse un resume LinkedIn;
-- genere des recommandations prioritaires;
-- prepare des questions d'entretien;
+- analyse le texte d'une offre d'emploi ;
+- importe une offre, un CV, une lettre ou un profil LinkedIn depuis PDF, DOCX, TXT ou Markdown ;
+- détecte les mots-clés et le secteur probable ;
+- compare le CV avec l'offre ;
+- estime une compatibilité ATS pédagogique ;
+- analyse la lettre de motivation ;
+- analyse un résumé LinkedIn ;
+- génère des recommandations prioritaires ;
+- prépare des questions d'entretien ;
 - exporte le rapport en Markdown.
 
 ## Limite importante
 
-Ce prototype ne remplace pas un coach humain et ne doit jamais inventer une competence, une experience, un diplome ou un resultat. Il aide seulement le candidat a mieux presenter les elements reels de son parcours.
+Ce prototype ne remplace pas un coach humain et ne doit jamais inventer une compétence, une expérience, un diplôme ou un résultat. Il aide seulement le candidat à mieux présenter les éléments réels de son parcours.
 
-## Logique d'evaluation
+## Import de fichiers
 
-Point central: l'application ne dit jamais "ce CV est bon" de facon generale, elle dit "ce CV est adapte ou non a cette offre precise". Chaque score (CV, lettre, LinkedIn) est calcule par rapport a l'offre analysee, jamais dans l'absolu.
+Chaque zone d'analyse accepte maintenant un fichier ou une saisie manuelle :
 
-L'evaluation croise cinq elements:
+- PDF texte ;
+- DOCX récent ;
+- TXT ou Markdown.
 
-1. l'offre d'emploi (missions, competences, mots-cles, secteur);
-2. le CV (competences visibles, structure, compatibilite ATS pedagogique);
-3. la lettre de motivation (personnalisation, lien avec l'offre, absence de phrases generiques, ton sectoriel);
-4. LinkedIn (coherence avec l'offre **et** avec le CV);
-5. des standards generaux de clarte, lisibilite et coherence.
+Les fichiers sont lus dans le navigateur, puis le texte extrait est placé dans le champ correspondant avant l'analyse. Les anciens fichiers `.doc` ne sont pas encore supportés : il faut les enregistrer en `.docx` ou en PDF. Les PDF scannés comme des images peuvent produire un texte vide ou incomplet, car l'OCR n'est pas encore intégré.
 
-Regle produit: l'IA ne doit jamais inventer une competence, une experience, un diplome ou un resultat, et chaque recommandation doit toujours etre expliquee (jamais un score seul sans detail).
+Les lecteurs PDF/DOCX sont chargés côté navigateur via CDN dans cette version statique du prototype.
 
-Le detail complet, avec la correspondance fonction par fonction dans `analysis-core.js` et les limites connues, est dans [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md).
+## Logique d'évaluation
+
+Point central : l'application ne dit jamais "ce CV est bon" de façon générale. Elle dit plutôt "ce CV est adapté ou non à cette offre précise". Chaque score (CV, lettre, LinkedIn) est calculé par rapport à l'offre analysée, jamais dans l'absolu.
+
+L'évaluation croise cinq éléments :
+
+1. l'offre d'emploi (missions, compétences, mots-clés, secteur) ;
+2. le CV (compétences visibles, structure, compatibilité ATS pédagogique) ;
+3. la lettre de motivation (personnalisation, lien avec l'offre, absence de phrases génériques, ton sectoriel) ;
+4. LinkedIn (cohérence avec l'offre **et** avec le CV) ;
+5. des standards généraux de clarté, lisibilité et cohérence.
+
+Règle produit : l'IA ne doit jamais inventer une compétence, une expérience, un diplôme ou un résultat, et chaque recommandation doit toujours être expliquée (jamais un score seul sans détail).
+
+Le détail complet, avec la correspondance fonction par fonction dans `analysis-core.js` et les limites connues, est dans [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md).
 
 ## Lancer en local
 
@@ -46,7 +59,7 @@ Le detail complet, avec la correspondance fonction par fonction dans `analysis-c
 npm start
 ```
 
-Puis ouvrir:
+Puis ouvrir :
 
 ```text
 http://localhost:4273
@@ -66,40 +79,40 @@ GitHub Pages peut servir le dossier `/docs`.
 npm run build:pages
 ```
 
-Ensuite configurer GitHub Pages:
+Ensuite configurer GitHub Pages :
 
-- Source: Deploy from a branch
-- Branch: `main`
-- Folder: `/docs`
+- Source : Deploy from a branch
+- Branch : `main`
+- Folder : `/docs`
 
 ## Structure
 
 ```text
 public/
   index.html          Interface du prototype
-  styles.css          Styles mobile-first
+  styles.css          Styles responsives
   app.js              Interaction navigateur
-  analysis-core.js    Moteur d'analyse partage
+  analysis-core.js    Moteur d'analyse partagé
 scripts/
   serve.js            Serveur local statique
   build-pages.js      Copie public/ vers docs/
 test/
   analysis.test.js    Tests Node
 docs/
-  Version publiee par GitHub Pages
+  Version publiée par GitHub Pages
 ```
 
-## Prochaines ameliorations
+## Prochaines améliorations
 
-- importer PDF/DOCX;
-- brancher une vraie API IA;
-- ajouter un historique local des candidatures;
-- permettre l'export PDF;
-- ajouter authentification et paiement;
-- creer un espace membre Carriere Express 360;
-- affiner la detection de mots-cles avec une limite de mot (le matching actuel est une recherche de sous-chaine et peut produire de faux positifs sur des termes courts);
-- distinguer les criteres obligatoires des criteres souhaites dans l'offre (voir [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md));
-- ajouter un controle de coherence globale offre-CV-lettre-LinkedIn en une seule passe (voir [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md)).
+- importer PDF/DOCX ;
+- brancher une vraie API IA ;
+- ajouter un historique local des candidatures ;
+- permettre l'export PDF ;
+- ajouter authentification et paiement ;
+- créer un espace membre Carrière Express 360 ;
+- affiner la détection de mots-clés avec une limite de mot (le matching actuel est une recherche de sous-chaîne et peut produire de faux positifs sur des termes courts) ;
+- distinguer les critères obligatoires des critères souhaités dans l'offre (voir [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md)) ;
+- ajouter un contrôle de cohérence globale offre-CV-lettre-LinkedIn en une seule passe (voir [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md)).
 
 ## Licence
 

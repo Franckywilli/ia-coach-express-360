@@ -7,17 +7,31 @@
   var emptyNode = document.querySelector("[data-empty]");
   var sampleButton = document.querySelector("[data-sample]");
   var clearButton = document.querySelector("[data-clear]");
+  var fileInputs = Array.prototype.slice.call(document.querySelectorAll("[data-file-field]"));
   var latestReport = null;
+  var scriptPromises = {};
+
+  var MAX_FILE_SIZE = 12 * 1024 * 1024;
+  var PDFJS_SCRIPT = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+  var PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  var MAMMOTH_SCRIPT = "https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js";
+
+  var fieldLabels = {
+    jobOffer: "offre",
+    cv: "CV",
+    letter: "lettre",
+    linkedIn: "LinkedIn"
+  };
 
   var sampleData = {
     jobOffer:
-      "Poste: Assistant projet ONG. Nous recherchons un profil capable d'appuyer la gestion de projet, le suivi budgetaire, la redaction de rapports, l'organisation d'activites terrain et la communication avec les beneficiaires. Maitrise d'Excel, francais excellent, anglais souhaite. Experience en association ou projet de developpement appreciee. Date limite: 30 aout.",
+      "Poste : Assistant projet ONG. Nous recherchons un profil capable d'appuyer la gestion de projet, le suivi budgétaire, la rédaction de rapports, l'organisation d'activités terrain et la communication avec les bénéficiaires. Maîtrise d'Excel, français excellent, anglais souhaité. Expérience en association ou projet de développement appréciée. Date limite : 30 août.",
     cv:
-      "Profil: jeune diplome en gestion de projet, experience de stage dans une association locale. Experiences: appui a l'organisation d'ateliers communautaires, collecte de donnees, redaction de comptes rendus, suivi des participants. Competences: Excel, Word, communication, organisation, francais, notions d'anglais. Formation: Licence en gestion.",
+      "Profil : jeune diplômé en gestion de projet, expérience de stage dans une association locale. Expériences : appui à l'organisation d'ateliers communautaires, collecte de données, rédaction de comptes rendus, suivi des participants. Compétences : Excel, Word, communication, organisation, français, notions d'anglais. Formation : Licence en gestion.",
     letter:
-      "Madame, Monsieur, je viens par la presente vous soumettre ma candidature. Je suis tres motive et dynamique. Votre organisation m'interesse beaucoup. Mon experience dans une association locale m'a permis de participer a des activites terrain et a la redaction de comptes rendus. Je souhaite mettre mes competences au service de votre equipe.",
+      "Madame, Monsieur, je viens par la présente vous soumettre ma candidature. Je suis très motivé et dynamique. Votre organisation m'intéresse beaucoup. Mon expérience dans une association locale m'a permis de participer à des activités terrain et à la rédaction de comptes rendus. Je souhaite mettre mes compétences au service de votre équipe.",
     linkedIn:
-      "Titre: Assistant projet junior. Infos: diplome en gestion, interesse par les projets de developpement, l'organisation d'activites terrain et la communication. Competences: Excel, organisation, communication, collecte de donnees, francais."
+      "Titre : Assistant projet junior. Infos : diplômé en gestion, intéressé par les projets de développement, l'organisation d'activités terrain et la communication. Compétences : Excel, organisation, communication, collecte de données, français."
   };
 
   function field(name) {
@@ -39,6 +53,140 @@
     });
   }
 
+  function fileStatus(name) {
+    return document.querySelector("[data-file-status='" + name + "']");
+  }
+
+  function setFileStatus(name, message, tone) {
+    var node = fileStatus(name);
+    if (!node) return;
+    node.textContent = message;
+    node.dataset.tone = tone || "";
+  }
+
+  function resetFileStatuses() {
+    fileInputs.forEach(function (input) {
+      input.value = "";
+      setFileStatus(input.getAttribute("data-file-field"), "Aucun fichier importé.", "");
+    });
+  }
+
+  function cleanExtractedText(text) {
+    return String(text || "")
+      .replace(/\u0000/g, " ")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+  }
+
+  function extensionOf(file) {
+    var match = String(file.name || "").toLowerCase().match(/\.([a-z0-9]+)$/);
+    return match ? match[1] : "";
+  }
+
+  function loadScriptOnce(url, globalName) {
+    if (window[globalName]) return Promise.resolve(window[globalName]);
+    if (scriptPromises[url]) return scriptPromises[url];
+
+    scriptPromises[url] = new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.src = url;
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.onload = function () {
+        if (window[globalName]) resolve(window[globalName]);
+        else {
+          delete scriptPromises[url];
+          reject(new Error("Le lecteur de fichier n'a pas été chargé correctement."));
+        }
+      };
+      script.onerror = function () {
+        delete scriptPromises[url];
+        reject(new Error("Impossible de charger le lecteur de fichier. Vérifie la connexion Internet ou colle le texte manuellement."));
+      };
+      document.head.appendChild(script);
+    });
+
+    return scriptPromises[url];
+  }
+
+  async function extractPdfText(file) {
+    var pdfjsLib = await loadScriptOnce(PDFJS_SCRIPT, "pdfjsLib");
+    if (pdfjsLib.GlobalWorkerOptions) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    }
+    var data = new Uint8Array(await file.arrayBuffer());
+    var pdf = await pdfjsLib.getDocument({ data: data }).promise;
+    var pages = [];
+
+    for (var pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      var page = await pdf.getPage(pageNumber);
+      var content = await page.getTextContent();
+      pages.push(
+        content.items
+          .map(function (item) {
+            return item.str || "";
+          })
+          .join(" ")
+      );
+    }
+
+    return cleanExtractedText(pages.join("\n\n"));
+  }
+
+  async function extractDocxText(file) {
+    var mammoth = await loadScriptOnce(MAMMOTH_SCRIPT, "mammoth");
+    var result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+    return cleanExtractedText(result.value);
+  }
+
+  async function readDocumentFile(file) {
+    var extension = extensionOf(file);
+    if (file.size > MAX_FILE_SIZE) {
+      throw new Error("Fichier trop lourd. Limite actuelle : 12 Mo.");
+    }
+    if (extension === "pdf" || file.type === "application/pdf") {
+      return extractPdfText(file);
+    }
+    if (extension === "docx" || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+      return extractDocxText(file);
+    }
+    if (extension === "doc") {
+      throw new Error("Les anciens fichiers .doc ne sont pas encore lisibles. Enregistre le document en .docx ou PDF.");
+    }
+    if (["txt", "md", "markdown"].indexOf(extension) !== -1 || /^text\//.test(file.type || "")) {
+      return cleanExtractedText(await file.text());
+    }
+    throw new Error("Format non pris en charge. Utilise PDF, DOCX, TXT ou colle le texte manuellement.");
+  }
+
+  function importFileIntoField(input) {
+    var target = input.getAttribute("data-file-field");
+    var file = input.files && input.files[0];
+    if (!file) return;
+
+    setFileStatus(target, "Lecture de " + file.name + "…", "");
+    statusNode.textContent = "Lecture du fichier " + file.name + "…";
+    statusNode.dataset.tone = "";
+
+    readDocumentFile(file)
+      .then(function (text) {
+        if (text.length < 30) {
+          throw new Error("Le texte extrait est trop court. Le fichier est peut-être scanné en image ou mal exporté.");
+        }
+        field(target).value = text;
+        setFileStatus(target, "Texte extrait : " + text.length + " caractères depuis " + file.name + ".", "ok");
+        statusNode.textContent = "Fichier " + fieldLabels[target] + " importé.";
+        statusNode.dataset.tone = "ok";
+      })
+      .catch(function (error) {
+        setFileStatus(target, error.message, "bad");
+        statusNode.textContent = error.message;
+        statusNode.dataset.tone = "bad";
+      });
+  }
+
   function escapeHtml(value) {
     return String(value || "")
       .replace(/&/g, "&amp;")
@@ -48,7 +196,7 @@
   }
 
   function list(items) {
-    if (!items || !items.length) return '<p class="muted">Aucun element detecte.</p>';
+    if (!items || !items.length) return '<p class="muted">Aucun élément détecté.</p>';
     return (
       "<ul>" +
       items
@@ -103,9 +251,9 @@
       '<div class="report-hero ' +
       scoreClass(report.globalScore) +
       '">' +
-      '<div class="score-orb"><strong>' +
+      '<div class="score-tile"><strong>' +
       report.globalScore +
-      "</strong><span>/100</span></div>" +
+      "</strong><span>Score global /100</span></div>" +
       "<div>" +
       '<p class="eyebrow">' +
       escapeHtml(report.job.sector.label) +
@@ -113,44 +261,45 @@
       "<h2>" +
       escapeHtml(report.verdict.title) +
       "</h2>" +
-      "<p>Poste detecte: <strong>" +
+      '<div class="report-actions"><p>Poste détecté : <strong>' +
       escapeHtml(report.job.title) +
       "</strong></p>" +
       '<button class="ghost-button" type="button" data-export>Exporter en Markdown</button>' +
       "</div>" +
       "</div>" +
-      '<div class="section-card"><h3>Mots-cles de l\'offre</h3><div class="tags">' +
+      "</div>" +
+      '<div class="section-card"><h3>Mots-clés de l\'offre</h3><div class="tags">' +
       tags(report.job.keywords.slice(0, 14)) +
       "</div></div>" +
       '<div class="metric-grid">' +
       metricCard("CV vs offre", report.cv.score, [
-        "Presents: " + (report.cv.matchedKeywords.slice(0, 6).join(", ") || "aucun"),
-        "Manquants: " + (report.cv.missingKeywords.slice(0, 6).join(", ") || "aucun")
+        "Présents : " + (report.cv.matchedKeywords.slice(0, 6).join(", ") || "aucun"),
+        "Manquants : " + (report.cv.missingKeywords.slice(0, 6).join(", ") || "aucun")
       ]) +
       metricCard("Lettre", report.letter.score, [
-        "Mots-cles presents: " + (report.letter.matchedKeywords.slice(0, 5).join(", ") || "aucun"),
-        "Signaux generiques: " + (report.letter.genericSignals.join(", ") || "aucun")
+        "Mots-clés présents : " + (report.letter.matchedKeywords.slice(0, 5).join(", ") || "aucun"),
+        "Signaux génériques : " + (report.letter.genericSignals.join(", ") || "aucun")
       ]) +
       metricCard("LinkedIn", report.linkedIn.score, [
-        "Mots-cles presents: " + (report.linkedIn.matchedKeywords.slice(0, 5).join(", ") || "aucun"),
-        "A renforcer: " + (report.linkedIn.missingKeywords.slice(0, 5).join(", ") || "aucun"),
-        "Competences du CV a reprendre: " + (report.linkedIn.cvSkillsMissing.slice(0, 4).join(", ") || "aucune")
+        "Mots-clés présents : " + (report.linkedIn.matchedKeywords.slice(0, 5).join(", ") || "aucun"),
+        "À renforcer : " + (report.linkedIn.missingKeywords.slice(0, 5).join(", ") || "aucun"),
+        "Compétences du CV à reprendre : " + (report.linkedIn.cvSkillsMissing.slice(0, 4).join(", ") || "aucune")
       ]) +
-      metricCard("ATS pedagogique", report.cv.ats.score, [report.cv.ats.note]) +
+      metricCard("ATS pédagogique", report.cv.ats.score, [report.cv.ats.note]) +
       "</div>" +
-      '<div class="section-card"><h3>Controle ATS simplifie</h3>' +
+      '<div class="section-card"><h3>Contrôle ATS simplifié</h3>' +
       checkList(report.cv.ats.checks) +
       "</div>" +
       '<div class="section-card"><h3>Actions prioritaires</h3>' +
       list(report.priorityActions) +
       "</div>" +
-      '<div class="section-card"><h3>Preparation entretien</h3>' +
+      '<div class="section-card"><h3>Préparation entretien</h3>' +
       "<p>" +
       escapeHtml(report.interview.pitch) +
       "</p>" +
       list(report.interview.questions.concat(report.interview.sensitivePoints)) +
       "</div>" +
-      '<div class="section-card"><h3>Questions a poser au recruteur</h3>' +
+      '<div class="section-card"><h3>Questions à poser au recruteur</h3>' +
       list(report.interview.candidateQuestions) +
       "</div>" +
       '<div class="section-card warning"><h3>Limite importante</h3><p>' +
@@ -209,23 +358,31 @@
     }
     latestReport = window.CareerCoach360.analyzeApplication(input);
     renderReport(latestReport);
-    statusNode.textContent = "Analyse terminee";
+    statusNode.textContent = "Analyse terminée";
     statusNode.dataset.tone = "ok";
   });
 
   sampleButton.addEventListener("click", function () {
     setInput(sampleData);
-    statusNode.textContent = "Exemple charge";
+    resetFileStatuses();
+    statusNode.textContent = "Exemple chargé";
     statusNode.dataset.tone = "ok";
   });
 
   clearButton.addEventListener("click", function () {
     setInput({ jobOffer: "", cv: "", letter: "", linkedIn: "" });
+    resetFileStatuses();
     latestReport = null;
     reportNode.hidden = true;
     emptyNode.hidden = false;
-    statusNode.textContent = "Prototype local";
+    statusNode.textContent = "Studio local";
     statusNode.dataset.tone = "";
+  });
+
+  fileInputs.forEach(function (input) {
+    input.addEventListener("change", function () {
+      importFileIntoField(input);
+    });
   });
 
   reportNode.addEventListener("click", function (event) {
@@ -233,4 +390,212 @@
       downloadMarkdown(latestReport);
     }
   });
+
+  var radarForm = document.querySelector("[data-radar-form]");
+  var radarStatus = document.querySelector("[data-radar-status]");
+  var radarEmpty = document.querySelector("[data-radar-empty]");
+  var radarReport = document.querySelector("[data-radar-report]");
+  var opportunityForm = document.querySelector("[data-opportunity-form]");
+  var opportunityStatus = document.querySelector("[data-opportunity-status]");
+  var opportunityList = document.querySelector("[data-opportunity-list]");
+  var opportunities = [];
+
+  function radarField(name) {
+    return radarForm.querySelector("[data-radar-field='" + name + "']");
+  }
+
+  function readRadarInput() {
+    return {
+      location: radarField("location").value.trim(),
+      domain: radarField("domain").value.trim(),
+      level: radarField("level").value,
+      sector: radarField("sector").value,
+      opportunityType: radarField("opportunityType").value
+    };
+  }
+
+  function validateRadarInput(input) {
+    if (!input.domain) {
+      return "Ajoute au moins un domaine ou métier visé.";
+    }
+    return "";
+  }
+
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    var helper = document.createElement("textarea");
+    helper.value = text;
+    helper.setAttribute("readonly", "");
+    helper.style.position = "absolute";
+    helper.style.left = "-9999px";
+    document.body.appendChild(helper);
+    helper.select();
+    document.execCommand("copy");
+    document.body.removeChild(helper);
+    return Promise.resolve();
+  }
+
+  function tagsForCopy(items) {
+    if (!items || !items.length) return '<span class="tag muted-tag">Aucun</span>';
+    return items
+      .map(function (item) {
+        return (
+          '<button type="button" class="tag tag-copy" data-copy="' +
+          escapeHtml(item) +
+          '">' +
+          escapeHtml(item) +
+          "</button>"
+        );
+      })
+      .join("");
+  }
+
+  function queryList(items) {
+    if (!items || !items.length) return '<p class="muted">Aucune requête générée.</p>';
+    return (
+      '<ul class="query-list">' +
+      items
+        .map(function (item) {
+          return (
+            '<li class="query-row"><code>' +
+            escapeHtml(item) +
+            '</code><button type="button" class="ghost-button" data-copy="' +
+            escapeHtml(item) +
+            '">Copier</button></li>'
+          );
+        })
+        .join("") +
+      "</ul>"
+    );
+  }
+
+  function renderRadarReport(radar) {
+    radarEmpty.hidden = true;
+    radarReport.hidden = false;
+    radarReport.innerHTML =
+      '<div class="section-card"><h3>Mots-clés de recherche</h3><div class="tags">' +
+      tagsForCopy(radar.keywords) +
+      "</div></div>" +
+      '<div class="section-card"><h3>Requêtes Google prêtes à copier</h3>' +
+      queryList(radar.googleQueries) +
+      "</div>" +
+      '<div class="section-card"><h3>Plateformes recommandées (' +
+      escapeHtml(radar.sector.label) +
+      ")</h3>" +
+      list(radar.platforms) +
+      "</div>" +
+      '<div class="section-card"><h3>Organisations à surveiller</h3>' +
+      list(radar.organizationsToWatch) +
+      "</div>" +
+      '<div class="section-card warning"><h3>Recherche automatique</h3><p>' +
+      escapeHtml(radar.automationNote) +
+      "</p></div>";
+  }
+
+  radarForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var input = readRadarInput();
+    var error = validateRadarInput(input);
+    if (error) {
+      radarStatus.textContent = error;
+      radarStatus.dataset.tone = "bad";
+      return;
+    }
+    var radar = window.CareerCoach360.buildOpportunityRadar(input);
+    renderRadarReport(radar);
+    radarStatus.textContent = "Pistes générées.";
+    radarStatus.dataset.tone = "ok";
+  });
+
+  radarReport.addEventListener("click", function (event) {
+    var trigger = event.target.closest("[data-copy]");
+    if (!trigger) return;
+    var text = trigger.getAttribute("data-copy");
+    copyToClipboard(text)
+      .then(function () {
+        radarStatus.textContent = "Copié dans le presse-papiers.";
+        radarStatus.dataset.tone = "ok";
+      })
+      .catch(function () {
+        radarStatus.textContent = "Impossible de copier automatiquement, sélectionne le texte manuellement.";
+        radarStatus.dataset.tone = "bad";
+      });
+  });
+
+  function opportunityField(name) {
+    return opportunityForm.querySelector("[data-opportunity-field='" + name + "']");
+  }
+
+  function renderOpportunities() {
+    if (!opportunities.length) {
+      opportunityList.innerHTML = '<p class="muted">Aucune offre ajoutée pour le moment.</p>';
+      return;
+    }
+    opportunityList.innerHTML = opportunities
+      .map(function (item, index) {
+        return (
+          '<li class="section-card opportunity-card ' +
+          scoreClass(item.score) +
+          '"><div class="opportunity-head"><div><strong>' +
+          escapeHtml(item.label || item.title) +
+          '</strong><p class="muted">' +
+          escapeHtml(item.sector.label) +
+          '</p></div><div class="opportunity-score">' +
+          item.score +
+          "/100</div></div>" +
+          '<p class="muted">Mots-clés présents : ' +
+          escapeHtml(item.matchedKeywords.slice(0, 6).join(", ") || "aucun") +
+          "</p>" +
+          '<p class="muted">Mots-clés manquants : ' +
+          escapeHtml(item.missingKeywords.slice(0, 6).join(", ") || "aucun") +
+          "</p>" +
+          '<button type="button" class="ghost-button" data-remove-opportunity="' +
+          index +
+          '">Retirer</button></li>'
+        );
+      })
+      .join("");
+  }
+
+  opportunityForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var label = opportunityField("label").value.trim();
+    var text = opportunityField("text").value.trim();
+    if (text.length < 40) {
+      opportunityStatus.textContent = "Colle un texte d'offre un peu plus complet (au moins 40 caractères).";
+      opportunityStatus.dataset.tone = "bad";
+      return;
+    }
+    var cvText = field("cv").value.trim();
+    if (!cvText) {
+      opportunityStatus.textContent = "Renseigne d'abord ton CV dans le formulaire « Analyse candidature », plus haut.";
+      opportunityStatus.dataset.tone = "bad";
+      return;
+    }
+    var result = window.CareerCoach360.scoreOpportunity(cvText, text);
+    opportunities.push({
+      label: label,
+      title: result.title,
+      sector: result.sector,
+      score: result.score,
+      matchedKeywords: result.matchedKeywords,
+      missingKeywords: result.missingKeywords
+    });
+    renderOpportunities();
+    opportunityForm.reset();
+    opportunityStatus.textContent = "Offre ajoutée et notée.";
+    opportunityStatus.dataset.tone = "ok";
+  });
+
+  opportunityList.addEventListener("click", function (event) {
+    var trigger = event.target.closest("[data-remove-opportunity]");
+    if (!trigger) return;
+    var index = Number(trigger.getAttribute("data-remove-opportunity"));
+    opportunities.splice(index, 1);
+    renderOpportunities();
+  });
+
+  renderOpportunities();
 })();

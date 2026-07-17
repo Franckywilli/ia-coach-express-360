@@ -1,7 +1,7 @@
 {
   "name": "ia-coach-express-360",
   "version": "0.1.0",
-  "description": "Prototype web statique pour analyser une candidature a partir d'une offre, d'un CV, d'une lettre et de LinkedIn.",
+  "description": "Prototype web statique pour importer et analyser une candidature à partir d'une offre, d'un CV, d'une lettre et de LinkedIn.",
   "license": "MIT",
   "private": false,
   "scripts": {

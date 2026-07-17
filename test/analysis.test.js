@@ -2,7 +2,14 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { analyzeApplication, analyzeJob, toMarkdown, topKeywords } = require("../public/analysis-core");
+const {
+  analyzeApplication,
+  analyzeJob,
+  toMarkdown,
+  topKeywords,
+  buildOpportunityRadar,
+  scoreOpportunity
+} = require("../public/analysis-core");
 
 const fixture = {
   jobOffer:
@@ -47,8 +54,8 @@ test("exports the report as markdown", () => {
   const markdown = toMarkdown(report);
   assert.match(markdown, /Rapport IA Coach Express 360/);
   assert.match(markdown, /Actions prioritaires/);
-  assert.match(markdown, /Preparation entretien/);
-  assert.match(markdown, /Questions a poser au recruteur/);
+  assert.match(markdown, /Préparation entretien/);
+  assert.match(markdown, /Questions à poser au recruteur/);
 });
 
 test("linkedin analysis checks coherence against the cv, not only the offer", () => {
@@ -75,6 +82,37 @@ test("letter recommendations adapt to the international/remote sector", () => {
   });
   assert.equal(report.job.sector.id, "remote");
   assert.ok(report.letter.recommendations.some((tip) => /anglais|distance|multiculturel/i.test(tip)));
+});
+
+test("builds an opportunity radar with keywords, queries, platforms and organizations", () => {
+  const radar = buildOpportunityRadar({
+    location: "Ouagadougou, Burkina Faso",
+    domain: "gestion de projet",
+    level: "Junior (0-2 ans)",
+    sector: "ong",
+    opportunityType: "Stage"
+  });
+  assert.equal(radar.sector.id, "ong");
+  assert.ok(radar.keywords.length > 0);
+  assert.ok(radar.googleQueries.length > 0);
+  assert.ok(radar.googleQueries.some((query) => query.includes("reliefweb.int")));
+  assert.ok(radar.platforms.length > 0);
+  assert.ok(radar.organizationsToWatch.length > 0);
+  assert.match(radar.automationNote, /API|sources autorisées/);
+});
+
+test("falls back to a general sector when none is provided", () => {
+  const radar = buildOpportunityRadar({ domain: "communication" });
+  assert.equal(radar.sector.id, "general");
+  assert.ok(radar.platforms.length > 0);
+});
+
+test("scores a manually added opportunity against the cv", () => {
+  const result = scoreOpportunity(fixture.cv, fixture.jobOffer);
+  assert.ok(result.score >= 0 && result.score <= 100);
+  assert.equal(result.sector.id, "ong");
+  assert.ok(Array.isArray(result.matchedKeywords));
+  assert.ok(Array.isArray(result.missingKeywords));
 });
 
 test("does not require a motivation letter to run", () => {

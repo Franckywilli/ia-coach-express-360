@@ -6,7 +6,7 @@
     <title>IA Coach Express 360</title>
     <meta
       name="description"
-      content="Analyse une offre, un CV, une lettre et LinkedIn pour produire une candidature ciblee."
+      content="Analyse une offre, un CV, une lettre et LinkedIn pour produire une candidature ciblée."
     >
     <link rel="stylesheet" href="./styles.css">
     <link rel="icon" href="./favicon.svg" type="image/svg+xml">
@@ -18,59 +18,62 @@
           <img class="brand-mark" src="./logo.svg" width="42" height="42" alt="IA Coach Express 360 logo">
           <div>
             <strong>IA Coach Express 360</strong>
-            <span>Carriere Express 360</span>
+            <span>Carrière Express 360</span>
           </div>
         </div>
-        <span class="status" data-status>Prototype local</span>
+        <span class="status" data-status>Studio local</span>
       </header>
-
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">Candidature ciblee</p>
-          <h1>Transforme une offre d'emploi en plan d'action clair.</h1>
-          <p>
-            Colle une offre, ton CV, ta lettre et ton profil LinkedIn. Le prototype detecte
-            les mots-cles, les ecarts et les priorites avant l'envoi.
-          </p>
-        </div>
-        <aside class="hero-panel">
-          <strong>Regle produit</strong>
-          <p>
-            L'outil aide a mieux presenter ton vrai parcours. Il ne doit pas inventer une
-            competence, une experience ou un diplome.
-          </p>
-        </aside>
-      </section>
 
       <section class="workspace">
         <form class="input-panel" data-form>
           <div class="panel-head">
             <div>
               <p class="eyebrow">Nouvelle candidature</p>
-              <h2>Documents a analyser</h2>
+              <h1>Dossier prêt à envoyer</h1>
+              <p>Importe l'offre, ton CV, ta lettre et LinkedIn pour obtenir un diagnostic ciblé.</p>
             </div>
             <button class="ghost-button" type="button" data-sample>Charger un exemple</button>
           </div>
 
-          <label>
-            <span>Offre d'emploi</span>
-            <textarea data-field="jobOffer" placeholder="Colle ici le texte de l'offre, les missions, les competences demandees..."></textarea>
-          </label>
+          <div class="document-field">
+            <div class="document-head">
+              <label for="job-offer-text">Offre d'emploi</label>
+              <span>PDF, DOCX, TXT ou saisie manuelle</span>
+            </div>
+            <input type="file" data-file-field="jobOffer" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
+            <textarea id="job-offer-text" data-field="jobOffer" placeholder="Colle ici le texte de l'offre, les missions, les compétences demandées..."></textarea>
+            <p class="file-status" data-file-status="jobOffer">Aucun fichier importé.</p>
+          </div>
 
-          <label>
-            <span>CV du candidat</span>
-            <textarea data-field="cv" placeholder="Colle ici les sections principales du CV: profil, experiences, competences, formations..."></textarea>
-          </label>
+          <div class="document-field">
+            <div class="document-head">
+              <label for="cv-text">CV du candidat</label>
+              <span>PDF, DOCX, TXT ou saisie manuelle</span>
+            </div>
+            <input type="file" data-file-field="cv" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
+            <textarea id="cv-text" data-field="cv" placeholder="Colle ici les sections principales du CV : profil, expériences, compétences, formations..."></textarea>
+            <p class="file-status" data-file-status="cv">Aucun fichier importé.</p>
+          </div>
 
-          <label>
-            <span>Lettre de motivation</span>
-            <textarea data-field="letter" placeholder="Colle ici la lettre actuelle, meme si elle est encore brouillon."></textarea>
-          </label>
+          <div class="document-field">
+            <div class="document-head">
+              <label for="letter-text">Lettre de motivation</label>
+              <span>PDF, DOCX, TXT ou saisie manuelle</span>
+            </div>
+            <input type="file" data-file-field="letter" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
+            <textarea id="letter-text" data-field="letter" placeholder="Colle ici la lettre actuelle, même si elle est encore brouillon."></textarea>
+            <p class="file-status" data-file-status="letter">Aucun fichier importé.</p>
+          </div>
 
-          <label>
-            <span>LinkedIn</span>
-            <textarea data-field="linkedIn" placeholder="Colle le titre LinkedIn, la section Infos et les competences principales."></textarea>
-          </label>
+          <div class="document-field">
+            <div class="document-head">
+              <label for="linkedin-text">LinkedIn</label>
+              <span>PDF, DOCX, TXT ou saisie manuelle</span>
+            </div>
+            <input type="file" data-file-field="linkedIn" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
+            <textarea id="linkedin-text" data-field="linkedIn" placeholder="Colle le titre LinkedIn, la section Infos et les compétences principales."></textarea>
+            <p class="file-status" data-file-status="linkedIn">Aucun fichier importé.</p>
+          </div>
 
           <div class="form-actions">
             <button class="primary-button" type="submit">Analyser la candidature</button>
@@ -78,15 +81,128 @@
           </div>
         </form>
 
-        <section class="report-panel" data-empty>
-          <div class="empty-state">
-            <span>01</span>
-            <h2>Le rapport apparaitra ici.</h2>
-            <p>Commence avec l'exemple ou colle une vraie offre pour tester le parcours complet.</p>
+        <div class="insight-column">
+          <aside class="safety-panel">
+            <p class="eyebrow">Règle produit</p>
+            <h2>Un coach exigeant, pas un générateur d'inventions.</h2>
+            <p>
+              L'outil aide à mieux présenter le parcours réel du candidat. Chaque conseil
+              doit rester vérifiable dans les documents fournis.
+            </p>
+          </aside>
+
+          <section class="report-panel" data-empty>
+            <div class="empty-state">
+              <span>Rapport</span>
+              <h2>Ton diagnostic apparaîtra ici.</h2>
+              <p>Commence avec l'exemple ou importe une vraie candidature pour tester le parcours complet.</p>
+            </div>
+          </section>
+
+          <section class="report-panel" data-report hidden></section>
+        </div>
+      </section>
+
+      <section class="radar-section">
+        <section class="workspace">
+          <form class="input-panel" data-radar-form>
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Radar Emploi &amp; Stage</p>
+                <h2>Repère les bonnes opportunités</h2>
+                <p>
+                  Renseigne ta situation pour générer des mots-clés de recherche, des requêtes
+                  Google prêtes à copier, des plateformes et des organisations à surveiller.
+                </p>
+              </div>
+            </div>
+
+            <label>
+              <span>Localisation</span>
+              <input type="text" data-radar-field="location" placeholder="Ville, pays ou zone (ex : Ouagadougou, Burkina Faso)">
+            </label>
+
+            <label>
+              <span>Domaine ou métier visé</span>
+              <input type="text" data-radar-field="domain" placeholder="Ex : gestion de projet, communication, informatique">
+            </label>
+
+            <label>
+              <span>Niveau</span>
+              <select data-radar-field="level">
+                <option value="Étudiant / stage">Étudiant / stage</option>
+                <option value="Junior (0-2 ans)">Junior (0-2 ans)</option>
+                <option value="Intermédiaire (2-5 ans)">Intermédiaire (2-5 ans)</option>
+                <option value="Senior (5 ans et plus)">Senior (5 ans et plus)</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Secteur</span>
+              <select data-radar-field="sector">
+                <option value="general">Généraliste</option>
+                <option value="ong">ONG / développement</option>
+                <option value="public">Administration publique</option>
+                <option value="private">Entreprise privée</option>
+                <option value="remote">International / télétravail</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Type d'opportunité</span>
+              <select data-radar-field="opportunityType">
+                <option value="Stage">Stage</option>
+                <option value="Premier emploi">Premier emploi</option>
+                <option value="Emploi">Emploi</option>
+                <option value="Volontariat">Volontariat</option>
+                <option value="Mission freelance">Mission freelance</option>
+              </select>
+            </label>
+
+            <div class="form-actions">
+              <button class="primary-button" type="submit">Générer les pistes</button>
+            </div>
+            <p class="status" data-radar-status></p>
+          </form>
+
+          <div class="insight-column">
+            <section class="report-panel" data-radar-empty>
+              <div class="empty-state">
+                <span>Radar</span>
+                <h2>Tes pistes de recherche apparaîtront ici.</h2>
+                <p>
+                  Remplis le formulaire pour générer des mots-clés, des requêtes Google, des
+                  plateformes et des organisations à surveiller.
+                </p>
+              </div>
+            </section>
+
+            <section class="report-panel" data-radar-report hidden></section>
           </div>
         </section>
 
-        <section class="report-panel" data-report hidden></section>
+        <div class="section-card">
+          <h3>Offres ajoutées manuellement</h3>
+          <p class="muted">
+            Colle ici une offre trouvée ailleurs pour obtenir un score de correspondance avec le
+            CV renseigné plus haut dans le formulaire « Analyse candidature ».
+          </p>
+          <form data-opportunity-form>
+            <label>
+              <span>Repère (poste, organisation...)</span>
+              <input type="text" data-opportunity-field="label" placeholder="Ex : Chargé de projet - ONG Alpha">
+            </label>
+            <label>
+              <span>Texte de l'offre</span>
+              <textarea data-opportunity-field="text" placeholder="Colle ici le texte de l'offre trouvée."></textarea>
+            </label>
+            <div class="form-actions">
+              <button class="primary-button" type="submit">Ajouter et noter</button>
+            </div>
+            <p class="status" data-opportunity-status></p>
+          </form>
+          <ul class="opportunity-list" data-opportunity-list></ul>
+        </div>
       </section>
     </main>
 

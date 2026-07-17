@@ -1,76 +1,86 @@
-# Logique d'evaluation
+# Logique d'évaluation
 
-Ce document explique comment IA Coach Express 360 evalue une candidature et pourquoi. Il sert de reference pour tout developpement futur du moteur d'analyse (`public/analysis-core.js`).
+Ce document explique comment IA Coach Express 360 évalue une candidature et pourquoi. Il sert de référence pour tout développement futur du moteur d'analyse (`public/analysis-core.js`).
 
-> Note d'emplacement: ce fichier vit a la racine du projet, pas dans `docs/`. Le dossier `docs/` est un artefact de build regenere par `npm run build:pages` (`scripts/build-pages.js` supprime `docs/` puis copie `public/` dedans a chaque execution) — tout fichier ajoute manuellement dans `docs/` serait efface au prochain build.
+> Note d'emplacement : ce fichier vit à la racine du projet, pas dans `docs/`. Le dossier `docs/` est un artefact de build régénéré par `npm run build:pages` (`scripts/build-pages.js` supprime `docs/` puis copie `public/` dedans à chaque exécution). Tout fichier ajouté manuellement dans `docs/` serait effacé au prochain build.
 
 ## Point central
 
-L'application ne dit jamais "ce CV est bon" de facon generale. Elle dit "ce CV est adapte ou non a cette offre precise".
+L'application ne dit jamais "ce CV est bon" de façon générale. Elle dit "ce CV est adapté ou non à cette offre précise".
 
-Consequence directe dans le code: `analyzeCv`, `analyzeLetter` et `analyzeLinkedIn` prennent toujours `job` (l'offre analysee) en parametre et calculent un score relatif a cette offre, jamais un score absolu de qualite. Le rapport global (`analyzeApplication`) affiche systematiquement le poste cible (`report.job.title`) a cote de chaque score, et l'UI (`app.js`) intitule la carte "CV vs offre", pas "Qualite du CV".
+Conséquence directe dans le code : `analyzeCv`, `analyzeLetter` et `analyzeLinkedIn` prennent toujours `job` (l'offre analysée) en paramètre et calculent un score relatif à cette offre, jamais un score absolu de qualité. Le rapport global (`analyzeApplication`) affiche systématiquement le poste cible (`report.job.title`) à côté de chaque score, et l'UI (`app.js`) intitule la carte "CV vs offre", pas "Qualité du CV".
 
-## Base d'evaluation
+## Base d'évaluation
+
+### 0. Source des documents
+
+L'utilisateur peut coller du texte ou importer un fichier PDF, DOCX, TXT ou Markdown. L'application extrait d'abord le texte du fichier, l'insère dans le champ correspondant, puis lance l'analyse sur ce texte extrait.
+
+Limites actuelles :
+
+- les anciens fichiers `.doc` ne sont pas lus directement ;
+- les PDF scannés comme des images nécessiteront une future couche OCR ;
+- si l'extraction produit trop peu de texte, l'application demande de convertir le document ou de coller le contenu manuellement.
 
 ### 1. L'offre d'emploi
 
-Fonction: `analyzeJob(jobText)`.
+Fonction : `analyzeJob(jobText)`.
 
-- missions et resume: `sentences(jobText)`;
-- secteur: `detectSector(jobText)` via `SECTOR_PATTERNS` (ong, administration publique, entreprise privee, international/remote);
-- mots-cles: `topKeywords(jobText, 18)`, base sur la frequence des mots apres nettoyage (`normalize`, `words`);
-- competences techniques et comportementales: `extractKnownSkills` contre les listes `TECH_SKILLS` et `SOFT_SKILLS`.
+- missions et résumé : `sentences(jobText)` ;
+- secteur : `detectSector(jobText)` via `SECTOR_PATTERNS` (ONG, administration publique, entreprise privée, international/télétravail) ;
+- mots-clés : `topKeywords(jobText, 18)`, basé sur la fréquence des mots après nettoyage (`normalize`, `words`) ;
+- compétences techniques et comportementales : `extractKnownSkills` contre les listes `TECH_SKILLS` et `SOFT_SKILLS`.
 
-**Limite connue:** l'extraction ne distingue pas aujourd'hui les criteres obligatoires des criteres souhaites. Tous les mots-cles et competences detectes sont traites au meme niveau d'importance. Une vraie distinction obligatoire/souhaite demanderait une nouvelle regle d'extraction (par exemple detecter des formulations comme "requis", "indispensable" vs "un plus", "apprecie") et n'est pas implementee.
+**Limite connue :** l'extraction ne distingue pas aujourd'hui les critères obligatoires des critères souhaités. Tous les mots-clés et compétences détectés sont traités au même niveau d'importance. Une vraie distinction obligatoire/souhaité demanderait une nouvelle règle d'extraction, par exemple détecter des formulations comme "requis", "indispensable" vs "un plus", "apprécié". Ce n'est pas encore implémenté.
 
 ### 2. Le CV
 
-Fonction: `analyzeCv(job, cvText)`.
+Fonction : `analyzeCv(job, cvText)`.
 
-- preuves et competences visibles: `overlap()` entre les mots-cles/competences de l'offre et le texte du CV (`matchedKeywords`, `matchedTechnicalSkills`, `matchedSoftSkills`);
-- structure: `atsChecks()` verifie la presence de rubriques standards (experiences, formation, competences);
-- compatibilite ATS pedagogique: `atsChecks()` combine presence des rubriques, densite de mots-cles de l'offre et absence de signaux de mise en page difficile (tableaux, colonnes, images).
+- preuves et compétences visibles : `overlap()` entre les mots-clés/compétences de l'offre et le texte du CV (`matchedKeywords`, `matchedTechnicalSkills`, `matchedSoftSkills`) ;
+- structure : `atsChecks()` vérifie la présence de rubriques standards (expériences, formation, compétences) ;
+- compatibilité ATS pédagogique : `atsChecks()` combine présence des rubriques, densité de mots-clés de l'offre et absence de signaux de mise en page difficile (tableaux, colonnes, images).
 
-Le score CV (`cv.score`) pondere l'alignement avec l'offre (70 %) et le score ATS (30 %).
+Le score CV (`cv.score`) pondère l'alignement avec l'offre (70 %) et le score ATS (30 %).
 
 ### 3. La lettre de motivation
 
-Fonction: `analyzeLetter(job, cv, letterText)`.
+Fonction : `analyzeLetter(job, cv, letterText)`.
 
-- lien avec l'offre: `overlap()` sur les 12 premiers mots-cles de l'offre;
-- personnalisation: detection de la mention de l'organisation (`mentionsEmployer`);
-- absence de phrases generiques: liste `genericSignals` ("je suis tres motive", "je viens par la presente", etc.), penalisee dans le score;
-- ton sectoriel: une recommandation dediee par secteur (ong, administration publique, entreprise privee, international/remote).
+- lien avec l'offre : `overlap()` sur les 12 premiers mots-clés de l'offre ;
+- personnalisation : détection de la mention de l'organisation (`mentionsEmployer`) ;
+- absence de phrases génériques : liste `genericSignals` ("je suis très motivé", "je viens par la présente", etc.), pénalisée dans le score ;
+- ton sectoriel : une recommandation dédiée par secteur (ONG, administration publique, entreprise privée, international/télétravail).
 
 ### 4. LinkedIn
 
-Fonction: `analyzeLinkedIn(job, cv, linkedInText)`.
+Fonction : `analyzeLinkedIn(job, cv, linkedInText)`.
 
-- coherence avec l'offre: `overlap()` sur les mots-cles de l'offre;
-- coherence avec le CV: `overlap()` entre les competences deja confirmees sur le CV (`cv.matchedTechnicalSkills` + `cv.matchedSoftSkills`) et le texte LinkedIn, exposee via `cvSkillsAligned` / `cvSkillsMissing`;
-- completude: presence d'un titre et d'une section "Infos" suffisamment remplie (`hasHeadline`, `hasAbout`).
+- cohérence avec l'offre : `overlap()` sur les mots-clés de l'offre ;
+- cohérence avec le CV : `overlap()` entre les compétences déjà confirmées sur le CV (`cv.matchedTechnicalSkills` + `cv.matchedSoftSkills`) et le texte LinkedIn, exposée via `cvSkillsAligned` / `cvSkillsMissing` ;
+- complétude : présence d'un titre et d'une section "Infos" suffisamment remplie (`hasHeadline`, `hasAbout`).
 
-### 5. Standards generaux
+### 5. Standards généraux
 
-- clarte et lisibilite: verifiees via `atsChecks()` pour le CV (rubriques, absence de mise en page a risque);
-- coherence: chaque module ne compare jamais un document a lui-meme, toujours a l'offre (et, pour LinkedIn, egalement au CV);
-- pas d'invention: voir "Regle produit" ci-dessous.
+- clarté et lisibilité : vérifiées via `atsChecks()` pour le CV (rubriques, absence de mise en page à risque) ;
+- cohérence : chaque module ne compare jamais un document à lui-même, toujours à l'offre (et, pour LinkedIn, également au CV) ;
+- pas d'invention : voir "Règle produit" ci-dessous.
 
-**Limite connue:** il n'existe pas encore de controle de coherence globale a 4 documents (offre + CV + lettre + LinkedIn en une seule passe, comme decrit dans la formalisation produit initiale). Chaque document est aujourd'hui compare a l'offre independamment (et LinkedIn au CV). Une verification croisee complete (dates incoherentes, titres de poste differents entre CV et LinkedIn, etc.) reste a construire.
+**Limite connue :** il n'existe pas encore de contrôle de cohérence globale à 4 documents (offre + CV + lettre + LinkedIn en une seule passe, comme décrit dans la formalisation produit initiale). Chaque document est aujourd'hui comparé à l'offre indépendamment (et LinkedIn au CV). Une vérification croisée complète (dates incohérentes, titres de poste différents entre CV et LinkedIn, etc.) reste à construire.
 
-## Regle produit
+## Règle produit
 
-1. **L'IA ne doit jamais inventer une competence, une experience, un diplome ou un resultat.**
-   Le moteur ne genere aucun contenu factuel sur le candidat: il ne fait que detecter des correspondances entre des textes fournis par l'utilisateur et l'offre. Les recommandations sont volontairement formulees au conditionnel ou sous condition ("si tu le maitrises vraiment", "si cela reste vrai", "si elles sont toujours vraies") pour rappeler que c'est a l'utilisateur de confirmer la verite de chaque ajout avant de l'utiliser. Voir `priorityActions()` et les `recommendations` de `analyzeLetter`/`analyzeLinkedIn`.
-   Le rapport final inclut toujours `safetyNote`, rappelee a l'ecran dans la section "Limite importante" et en pied de rapport Markdown.
+1. **L'IA ne doit jamais inventer une compétence, une expérience, un diplôme ou un résultat.**
+   Le moteur ne génère aucun contenu factuel sur le candidat : il ne fait que détecter des correspondances entre des textes fournis par l'utilisateur et l'offre. Les recommandations sont volontairement formulées au conditionnel ou sous condition ("si tu le maîtrises vraiment", "si cela reste vrai", "si elles sont toujours vraies") pour rappeler que c'est à l'utilisateur de confirmer la vérité de chaque ajout avant de l'utiliser. Voir `priorityActions()` et les `recommendations` de `analyzeLetter`/`analyzeLinkedIn`.
+   Le rapport final inclut toujours `safetyNote`, rappelée à l'écran dans la section "Limite importante" et en pied de rapport Markdown.
 
-2. **L'IA doit toujours expliquer pourquoi elle recommande une amelioration.**
-   Chaque ecart n'est jamais affiche comme un simple pourcentage. Le rapport donne systematiquement le detail: mots-cles manquants nommes (`missingKeywords`), competences manquantes nommees (`missingTechnicalSkills`/`missingSoftSkills`), signaux generiques identifies (`genericSignals`), controles ATS individuels avec leur libelle (`ats.checks`). Aucune donnee n'est resumee en un score seul sans le detail qui l'explique.
+2. **L'IA doit toujours expliquer pourquoi elle recommande une amélioration.**
+   Chaque écart n'est jamais affiché comme un simple pourcentage. Le rapport donne systématiquement le détail : mots-clés manquants nommés (`missingKeywords`), compétences manquantes nommées (`missingTechnicalSkills`/`missingSoftSkills`), signaux génériques identifiés (`genericSignals`), contrôles ATS individuels avec leur libellé (`ats.checks`). Aucune donnée n'est résumée en un score seul sans le détail qui l'explique.
 
-## Ce qui reste a construire
+## Ce qui reste à construire
 
-- distinction criteres obligatoires / criteres souhaites dans l'offre;
-- controle de coherence globale offre-CV-lettre-LinkedIn en une seule passe (dates, titres de poste, contradictions);
-- detection de mots-cles avec limite de mot plutot que recherche de sous-chaine (voir README, section "Prochaines ameliorations").
+- distinction critères obligatoires / critères souhaités dans l'offre ;
+- contrôle de cohérence globale offre-CV-lettre-LinkedIn en une seule passe (dates, titres de poste, contradictions) ;
+- détection de mots-clés avec limite de mot plutôt que recherche de sous-chaîne (voir README, section "Prochaines améliorations").
 
-Ces points ne sont pas implementes dans la version actuelle du prototype. Ils sont documentes ici pour eviter qu'un futur developpement suppose a tort qu'ils existent deja.
+Ces points ne sont pas implémentés dans la version actuelle du prototype. Ils sont documentés ici pour éviter qu'un futur développement suppose à tort qu'ils existent déjà.
