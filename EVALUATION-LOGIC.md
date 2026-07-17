@@ -56,6 +56,21 @@ Quand aucune offre précise n'existe encore, le Radar peut utiliser uniquement l
 
 Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de CV et les recherches de stage sans offre cible. Il sert à générer des mots-clés, requêtes Google, plateformes et types d'organisations à surveiller. Il ne remplace pas l'analyse complète offre-CV-lettre-LinkedIn, car sans offre il n'est pas possible de dire si le CV correspond à des critères de recrutement précis.
 
+### 2 ter. Recherche web d'offres
+
+Le positionnement produit du Radar est une recherche web d'offres à partir de sources publiques ou autorisées. Il ne doit pas se connecter à LinkedIn, ne doit demander aucun mot de passe et ne doit pas automatiser un compte utilisateur.
+
+État actuel du code : `buildOpportunityRadar()` ne fait pas encore d'appel réseau et ne collecte pas d'offres réelles. Il prépare seulement la recherche en générant des mots-clés, des requêtes et des plateformes à consulter. La collecte automatique reste donc une fonctionnalité future.
+
+Comportement cible à construire :
+
+- interroger des sources publiques ou autorisées ;
+- récupérer titre, organisation, lieu, date, type de contrat et lien source ;
+- dédupliquer les annonces ;
+- vérifier que les liens répondent encore ;
+- classer les résultats par fraîcheur, pertinence et fiabilité perçue de la source ;
+- renvoyer l'utilisateur vers la source d'origine pour vérifier l'offre et candidater.
+
 ### 3. La lettre de motivation
 
 Fonction : `analyzeLetter(job, cv, letterText)`.
@@ -93,6 +108,7 @@ Fonction : `analyzeLinkedIn(job, cv, linkedInText)`.
 ## Ce qui reste à construire
 
 - distinction critères obligatoires / critères souhaités dans l'offre ;
+- moteur réel de recherche web d'offres avec sources autorisées, vérification de liens et score de fiabilité ;
 - contrôle de cohérence globale offre-CV-lettre-LinkedIn en une seule passe (dates, titres de poste, contradictions) ;
 - détection de mots-clés avec limite de mot plutôt que recherche de sous-chaîne (voir README, section "Prochaines améliorations").
 

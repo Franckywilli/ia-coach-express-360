@@ -98,7 +98,9 @@ test("builds an opportunity radar with keywords, queries, platforms and organiza
   assert.ok(radar.googleQueries.some((query) => query.includes("reliefweb.int")));
   assert.ok(radar.platforms.length > 0);
   assert.ok(radar.organizationsToWatch.length > 0);
-  assert.match(radar.automationNote, /API|sources autorisées/);
+  assert.match(radar.automationNote, /recherche web d'offres|sources publiques ou autorisées/);
+  assert.match(radar.automationNote, /Aucune connexion à LinkedIn|aucun mot de passe/);
+  assert.match(radar.automationNote, /fraîcheur, pertinence et fiabilité/);
 });
 
 test("builds opportunity radar pistes from a cv when no domain is provided", () => {

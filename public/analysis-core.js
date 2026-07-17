@@ -610,7 +610,7 @@
       platforms: SECTOR_PLATFORMS[sectorId] || SECTOR_PLATFORMS.general,
       organizationsToWatch: SECTOR_ORG_CATEGORIES[sectorId] || SECTOR_ORG_CATEGORIES.general,
       automationNote:
-        "La recherche automatique d'offres n'est pas encore disponible : elle arrivera plus tard via des API ou des sources autorisées. Ce radar ne se connecte jamais automatiquement à LinkedIn et ne demande jamais de mot de passe. En attendant, copie les requêtes ci-dessus dans un moteur de recherche ou consulte directement les plateformes recommandées."
+        "Le radar prépare une recherche web d'offres à partir de sources publiques ou autorisées : mots-clés, requêtes et plateformes à consulter. Aucune connexion à LinkedIn, aucun mot de passe, aucune automatisation de compte. Dans cette version, lance les requêtes générées ou configure des alertes sur les plateformes recommandées. La collecte automatique et le classement des offres par fraîcheur, pertinence et fiabilité seront ajoutés dans une prochaine étape, avec redirection vers la source d'origine."
     };
   }
 

@@ -539,7 +539,7 @@
       '<div class="section-card"><h3>Organisations à surveiller</h3>' +
       list(radar.organizationsToWatch) +
       "</div>" +
-      '<div class="section-card warning"><h3>Recherche automatique</h3><p>' +
+      '<div class="section-card warning"><h3>Recherche web d\'offres</h3><p>' +
       escapeHtml(radar.automationNote) +
       "</p></div>";
   }

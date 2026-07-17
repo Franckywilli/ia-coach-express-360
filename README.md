@@ -47,6 +47,14 @@ Le Radar peut fonctionner de deux façons :
 
 Ce mode sert surtout aux candidatures spontanées ou aux candidats qui veulent savoir où chercher avant d'avoir une offre précise. Il ne remplace pas l'analyse complète d'une candidature : dès qu'une vraie offre existe, le score doit rester calculé par rapport à cette offre.
 
+### Recherche web d'offres
+
+Le positionnement cible du Radar est un moteur de veille d'offres, pas une connexion à LinkedIn. Il ne doit pas demander de mot de passe, ne doit pas automatiser un compte utilisateur et doit toujours renvoyer vers la source d'origine de l'offre.
+
+Dans la version actuelle, le Radar prépare la recherche : il génère des mots-clés, des requêtes Google, des plateformes et des types d'organisations à surveiller. La collecte automatique des offres n'est pas encore implémentée.
+
+La prochaine étape produit consiste à brancher des sources publiques ou autorisées pour récupérer des offres récentes, les dédupliquer, vérifier les liens, puis les classer par fraîcheur, pertinence et fiabilité perçue de la source.
+
 ## Logique d'évaluation
 
 Point central : l'application ne dit jamais "ce CV est bon" de façon générale. Elle dit plutôt "ce CV est adapté ou non à cette offre précise". Chaque score (CV, lettre, LinkedIn) est calculé par rapport à l'offre analysée, jamais dans l'absolu.
@@ -116,6 +124,8 @@ docs/
 
 - ajouter un OCR pour les PDF scannés comme des images ;
 - brancher une vraie API IA ;
+- brancher le moteur de recherche web d'offres sur des sources publiques ou autorisées ;
+- dédupliquer et classer les offres par fraîcheur, pertinence et fiabilité ;
 - ajouter un historique local des candidatures ;
 - permettre l'export PDF ;
 - ajouter authentification et paiement ;
