@@ -91,6 +91,41 @@
     anglais: ["french language", "bilingual french"]
   };
 
+  var LOCATION_ALIASES = {
+    "burkina": ["burkina", "burkina faso", "ouagadougou", "bobo dioulasso", "bobo-dioulasso"],
+    "burkina faso": ["burkina", "burkina faso", "ouagadougou", "bobo dioulasso", "bobo-dioulasso"],
+    "ouagadougou": ["ouagadougou", "burkina", "burkina faso"],
+    "bobo dioulasso": ["bobo dioulasso", "bobo-dioulasso", "burkina", "burkina faso"],
+    "afrique": ["afrique", "africa", "west africa", "western africa", "sub-saharan africa", "emea"],
+    "africa": ["afrique", "africa", "west africa", "western africa", "sub-saharan africa", "emea"],
+    "cote d ivoire": ["cote d ivoire", "côte d'ivoire", "ivory coast", "abidjan"],
+    "ivoire": ["cote d ivoire", "ivory coast", "abidjan"],
+    "senegal": ["senegal", "sénégal", "dakar"],
+    "mali": ["mali", "bamako"],
+    "benin": ["benin", "bénin", "cotonou"],
+    "togo": ["togo", "lome", "lomé"],
+    "niger": ["niger", "niamey"],
+    "cameroon": ["cameroon", "cameroun", "yaounde", "douala"],
+    "cameroun": ["cameroon", "cameroun", "yaounde", "douala"]
+  };
+
+  var LANGUAGE_LABELS = {
+    fr: "Français",
+    en: "Anglais"
+  };
+
+  var FRENCH_MARKERS = [
+    "poste", "emploi", "candidature", "stage", "mission", "profil", "competence",
+    "experience", "gestion", "vente", "client", "comptabilite", "administratif",
+    "francais", "anglais", "recrutement", "temps plein", "temps partiel"
+  ];
+
+  var ENGLISH_MARKERS = [
+    "job", "role", "apply", "candidate", "company", "skills", "experience",
+    "customer", "sales", "assistant", "remote", "full time", "part time",
+    "required", "responsibilities", "benefits", "english"
+  ];
+
   function normalize(text) {
     return String(text || "")
       .toLowerCase()
@@ -519,6 +554,81 @@
     return parts.filter(Boolean).join(" ").trim();
   }
 
+  function languageLabelFor(language) {
+    return LANGUAGE_LABELS[language] || LANGUAGE_LABELS.fr;
+  }
+
+  function locationSearchAliases(location) {
+    var normalized = normalize(location);
+    if (!normalized) return [];
+    var directTerms = normalized
+      .split(/[,/|]+|\s+-\s+/)
+      .map(function (item) {
+        return item.trim();
+      })
+      .filter(function (item) {
+        return item.length > 2;
+      });
+    var aliases = [normalized].concat(directTerms);
+    Object.keys(LOCATION_ALIASES).forEach(function (key) {
+      if (containsTerm(normalized, key) || containsTerm(key, normalized)) {
+        aliases = aliases.concat(LOCATION_ALIASES[key]);
+      }
+    });
+    return unique(aliases);
+  }
+
+  function markerScore(text, markers) {
+    return markers.reduce(function (score, marker) {
+      return score + (containsTerm(text, marker) ? 1 : 0);
+    }, 0);
+  }
+
+  function detectOfferLanguage(text) {
+    var frenchScore = markerScore(text, FRENCH_MARKERS);
+    var englishScore = markerScore(text, ENGLISH_MARKERS);
+    if (frenchScore === 0 && englishScore === 0) return "unknown";
+    return frenchScore >= englishScore ? "fr" : "en";
+  }
+
+  function locationMatchesSearch(location, offer) {
+    var aliases = locationSearchAliases(location);
+    if (!aliases.length) return true;
+    var haystack = normalize([
+      offer && offer.location,
+      offer && offer.title,
+      offer && offer.company,
+      offer && offer.description
+    ].join(" "));
+    return aliases.some(function (alias) {
+      return containsTerm(haystack, alias);
+    });
+  }
+
+  function languageMatchesSearch(language, offer) {
+    var expected = language === "en" ? "en" : "fr";
+    var detected = detectOfferLanguage([
+      offer && offer.title,
+      offer && offer.type,
+      offer && offer.description
+    ].join(" "));
+    return detected === "unknown" || detected === expected;
+  }
+
+  function offerMatchesSearchCriteria(radar, offer) {
+    var search = (radar && radar.search) || {};
+    var detectedLanguage = detectOfferLanguage([
+      offer && offer.title,
+      offer && offer.type,
+      offer && offer.description
+    ].join(" "));
+    return {
+      locationMatched: locationMatchesSearch(search.location, offer),
+      languageMatched: languageMatchesSearch(search.language, offer),
+      detectedLanguage: detectedLanguage
+    };
+  }
+
   function offerSearchTerms(radar) {
     radar = radar || {};
     var profile = radar.inferredProfile || {};
@@ -542,12 +652,19 @@
   function buildOfferSearchQueries(radar) {
     radar = radar || {};
     var profile = radar.inferredProfile || {};
+    var search = radar.search || {};
     var terms = offerSearchTerms(radar);
     var primary = (profile.domains || []).slice(0, 3);
     var aliases = terms.filter(function (term) {
       return primary.indexOf(term) === -1;
     });
-    return unique(primary.concat(aliases)).slice(0, 5);
+    var baseQueries = unique(primary.concat(aliases)).slice(0, 5);
+    if (!search.location) return baseQueries;
+    return unique(
+      baseQueries.map(function (query) {
+        return joinParts([query, search.location]);
+      }).concat(baseQueries)
+    ).slice(0, 8);
   }
 
   function dateFreshnessScore(dateValue) {
@@ -654,6 +771,7 @@
     var location = String(input.location || "").trim();
     var domain = String(input.domain || "").trim();
     var cvText = String(input.cvText || "").trim();
+    var language = input.language === "en" ? "en" : "fr";
     var level = String(input.level || "").trim();
     var opportunityType = String(input.opportunityType || "").trim();
     var inferredProfile = inferRadarProfileFromCv(cvText);
@@ -688,6 +806,12 @@
 
     return {
       sector: { id: sectorId, label: sectorLabel },
+      search: {
+        location: location,
+        locationAliases: locationSearchAliases(location),
+        language: language,
+        languageLabel: languageLabelFor(language)
+      },
       inferredFromCv: inferredFromCv,
       sectorInferredFromCv: sectorInferredFromCv,
       inferredProfile: inferredProfile,
@@ -721,6 +845,7 @@
     buildOpportunityRadar: buildOpportunityRadar,
     buildOfferSearchQueries: buildOfferSearchQueries,
     scoreSearchOffer: scoreSearchOffer,
+    offerMatchesSearchCriteria: offerMatchesSearchCriteria,
     scoreOpportunity: scoreOpportunity,
     OPPORTUNITY_TYPES: OPPORTUNITY_TYPES,
     EXPERIENCE_LEVELS: EXPERIENCE_LEVELS

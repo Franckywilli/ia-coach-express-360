@@ -411,6 +411,7 @@
     return {
       cvText: radarField("cvText").value.trim(),
       location: radarField("location").value.trim(),
+      language: radarField("language").value,
       domain: radarField("domain").value.trim(),
       level: radarField("level").value,
       sector: radarField("sector").value,
@@ -555,14 +556,24 @@
     var scoredOffers = dedupeOffers(offers)
       .map(function (offer) {
         var match = window.CareerCoach360.scoreSearchOffer(radar, offer);
+        var criteria = window.CareerCoach360.offerMatchesSearchCriteria(radar, offer);
         return Object.assign({}, offer, {
           score: match.score,
           matchedTerms: match.matchedTerms,
-          titleMatchedTerms: match.titleMatchedTerms
+          titleMatchedTerms: match.titleMatchedTerms,
+          locationMatched: criteria.locationMatched,
+          languageMatched: criteria.languageMatched,
+          detectedLanguage: criteria.detectedLanguage
         });
       })
       .filter(function (offer) {
-        return offer.url && offer.score >= 50 && (offer.titleMatchedTerms.length > 0 || offer.matchedTerms.length >= 2);
+        return (
+          offer.url &&
+          offer.locationMatched &&
+          offer.languageMatched &&
+          offer.score >= 50 &&
+          (offer.titleMatchedTerms.length > 0 || offer.matchedTerms.length >= 2)
+        );
       })
       .sort(function (a, b) {
         return b.score - a.score || Date.parse(b.date || 0) - Date.parse(a.date || 0);
@@ -573,6 +584,7 @@
       offers: scoredOffers,
       queries: queries,
       sourceErrors: sourceErrors,
+      filters: radar.search || {},
       sources: ["Remotive", "Arbeitnow"]
     };
   }
@@ -588,8 +600,8 @@
     if (!offers.length) {
       return (
         '<div class="section-card warning"><h3>Aucune offre trouvée</h3><p>' +
-        "Je n'ai pas trouvé d'offres réelles suffisamment pertinentes pour ce CV dans les sources connectées. " +
-        "Ce résultat ne signifie pas qu'il n'existe aucune offre sur Internet : seulement que les sources vérifiées du Radar n'ont rien retourné d'exploitable pour ce profil." +
+        "Je n'ai pas trouvé d'offres réelles suffisamment pertinentes pour ce CV avec la localisation et la langue demandées. " +
+        "Ce résultat ne signifie pas qu'il n'existe aucune offre sur Internet : seulement que les sources vérifiées du Radar n'ont rien retourné d'exploitable pour ce profil et ces critères." +
         "</p></div>"
       );
     }
@@ -626,12 +638,18 @@
     var errors = searchResult.sourceErrors && searchResult.sourceErrors.length
       ? " Sources indisponibles : " + searchResult.sourceErrors.join(", ") + "."
       : "";
+    var filters = searchResult.filters || {};
+    var filterText = [
+      filters.location ? "localisation : " + filters.location : "",
+      filters.languageLabel ? "langue : " + filters.languageLabel : ""
+    ].filter(Boolean).join(" · ");
     return (
       '<div class="section-card warning"><h3>Sources vérifiées</h3><p>' +
       "Le Radar a interrogé les sources publiques connectées : " +
       escapeHtml((searchResult.sources || []).join(", ")) +
       ". Aucun compte LinkedIn, aucun mot de passe et aucune automatisation de compte ne sont utilisés. " +
       "Les liens renvoient vers la source d'origine pour vérifier l'annonce et candidater." +
+      (filterText ? " Filtres appliqués : " + escapeHtml(filterText) + "." : "") +
       escapeHtml(errors) +
       "</p></div>"
     );
@@ -640,9 +658,12 @@
   function renderInferredRadarProfile(radar) {
     if (!radar.inferredFromCv) return "";
     var profile = radar.inferredProfile || {};
+    var search = radar.search || {};
     var details = [];
     if (profile.domain) details.push("Domaine proposé : " + profile.domain);
     if (radar.sectorInferredFromCv) details.push("Secteur détecté : " + radar.sector.label);
+    if (search.location) details.push("Zone ciblée : " + search.location);
+    if (search.languageLabel) details.push("Langue : " + search.languageLabel);
     return (
       '<div class="section-card"><h3>Profil détecté depuis le CV</h3><p class="muted">' +
       escapeHtml(details.join(" · ") || "Le Radar a utilisé les signaux visibles dans le CV.") +
@@ -691,7 +712,7 @@
       renderRadarReport(radar, searchResult);
       radarStatus.textContent = searchResult.offers.length
         ? searchResult.offers.length + " offre(s) réelle(s) trouvée(s)."
-        : "Aucune offre trouvée en fonction de ce CV.";
+        : "Aucune offre trouvée pour ce CV, cette localisation et cette langue.";
       radarStatus.dataset.tone = searchResult.offers.length ? "ok" : "bad";
     } catch (error) {
       if (searchId !== currentRadarSearch) return;

@@ -10,6 +10,7 @@ const {
   buildOpportunityRadar,
   buildOfferSearchQueries,
   scoreSearchOffer,
+  offerMatchesSearchCriteria,
   scoreOpportunity
 } = require("../public/analysis-core");
 
@@ -159,6 +160,42 @@ test("builds internal offer search queries and scores real offer links", () => {
   });
   assert.ok(relevant.score > irrelevant.score);
   assert.ok(relevant.matchedTerms.length > 0);
+});
+
+test("filters searched offers by requested location and language", () => {
+  const radar = buildOpportunityRadar({
+    cvText:
+      "Profil assistant administratif. Experience en accueil, gestion administrative, vente, communication et comptabilite courante.",
+    location: "Ouagadougou, Burkina Faso",
+    language: "fr",
+    opportunityType: "Emploi",
+    sector: "general",
+    level: "Junior (0-2 ans)"
+  });
+  assert.equal(radar.search.language, "fr");
+  assert.ok(radar.search.locationAliases.some((alias) => /burkina/i.test(alias)));
+  assert.ok(buildOfferSearchQueries(radar).some((query) => /Ouagadougou|Burkina Faso/i.test(query)));
+
+  const localFrenchOffer = offerMatchesSearchCriteria(radar, {
+    title: "Assistant administratif",
+    company: "Entreprise locale",
+    location: "Ouagadougou, Burkina Faso",
+    type: "Temps plein",
+    description:
+      "Poste en gestion administrative, accueil client et comptabilite. Candidature en francais."
+  });
+  assert.equal(localFrenchOffer.locationMatched, true);
+  assert.equal(localFrenchOffer.languageMatched, true);
+
+  const remoteEnglishOffer = offerMatchesSearchCriteria(radar, {
+    title: "Sales Assistant",
+    company: "Remote Co",
+    location: "Remote, United States",
+    type: "Full time",
+    description: "Customer service and sales responsibilities. Apply in English."
+  });
+  assert.equal(remoteEnglishOffer.locationMatched, false);
+  assert.equal(remoteEnglishOffer.languageMatched, false);
 });
 
 test("falls back to a general sector when none is provided", () => {

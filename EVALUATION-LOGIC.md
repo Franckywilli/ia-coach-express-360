@@ -52,7 +52,8 @@ Quand aucune offre précise n'existe encore, le Radar peut utiliser uniquement l
 - domaines probables via `RADAR_DOMAIN_PATTERNS` (gestion de projet, communication, administration, etc.) ;
 - compétences visibles via `extractKnownSkills()` ;
 - mots-clés fréquents via `topKeywords()` ;
-- secteur probable via `detectSector()`, seulement si l'utilisateur n'a pas choisi un secteur plus précis.
+- secteur probable via `detectSector()`, seulement si l'utilisateur n'a pas choisi un secteur plus précis ;
+- critères de recherche explicites : localisation, alias géographiques utiles et langue attendue des offres.
 
 Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de CV et les recherches de stage sans offre cible. Il sert à interroger des sources publiques connectées et à afficher uniquement des liens d'offres réelles jugées pertinentes. Il ne remplace pas l'analyse complète offre-CV-lettre-LinkedIn, car sans offre il n'est pas possible de dire si le CV correspond à des critères de recrutement précis.
 
@@ -60,13 +61,14 @@ Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de 
 
 Le positionnement produit du Radar est une recherche web d'offres à partir de sources publiques ou autorisées. Il ne doit pas se connecter à LinkedIn, ne doit demander aucun mot de passe et ne doit pas automatiser un compte utilisateur.
 
-État actuel du code : `buildOpportunityRadar()` analyse le CV et prépare le profil de recherche. La collecte réelle est déclenchée côté navigateur dans `app.js` via des sources publiques connectées (Remotive et Arbeitnow), puis les résultats sont dédupliqués, scorés et filtrés avant affichage.
+État actuel du code : `buildOpportunityRadar()` analyse le CV et prépare le profil de recherche, dont la localisation et la langue d'offres demandées. La collecte réelle est déclenchée côté navigateur dans `app.js` via des sources publiques connectées (Remotive et Arbeitnow), puis les résultats sont dédupliqués, scorés et filtrés avant affichage. `offerMatchesSearchCriteria()` bloque les offres qui ne correspondent pas à la zone renseignée ou à la langue sélectionnée.
 
 Comportement cible à construire :
 
 - ajouter davantage de sources publiques ou autorisées, notamment locales/régionales ;
 - récupérer titre, organisation, lieu, date, type de contrat et lien source ;
 - dédupliquer les annonces ;
+- respecter strictement la localisation et la langue demandées par l'utilisateur ;
 - vérifier activement que les liens répondent encore ;
 - classer les résultats par fraîcheur, pertinence et fiabilité perçue de la source ;
 - renvoyer l'utilisateur vers la source d'origine pour vérifier l'offre et candidater.
