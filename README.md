@@ -43,7 +43,7 @@ Les lecteurs PDF/DOCX sont chargés côté navigateur via CDN dans cette version
 Le Radar peut fonctionner de deux façons :
 
 - avec une localisation, un domaine/métier, un niveau et un secteur ;
-- avec un CV seul : le prototype extrait le texte du CV, détecte des domaines probables, des compétences visibles et un secteur probable, puis génère des mots-clés, des requêtes Google et des plateformes à consulter.
+- avec un CV seul : le prototype extrait le texte du CV, détecte des domaines probables, des compétences visibles et un secteur probable, puis génère des mots-clés, des requêtes web et des plateformes à consulter.
 
 Ce mode sert surtout aux candidatures spontanées ou aux candidats qui veulent savoir où chercher avant d'avoir une offre précise. Il ne remplace pas l'analyse complète d'une candidature : dès qu'une vraie offre existe, le score doit rester calculé par rapport à cette offre.
 
@@ -51,7 +51,7 @@ Ce mode sert surtout aux candidatures spontanées ou aux candidats qui veulent s
 
 Le positionnement cible du Radar est un moteur de veille d'offres, pas une connexion à LinkedIn. Il ne doit pas demander de mot de passe, ne doit pas automatiser un compte utilisateur et doit toujours renvoyer vers la source d'origine de l'offre.
 
-Dans la version actuelle, le Radar prépare la recherche : il génère des mots-clés, des requêtes Google, des plateformes et des types d'organisations à surveiller. La collecte automatique des offres n'est pas encore implémentée.
+Dans la version actuelle, le Radar prépare la recherche : il génère des mots-clés, des requêtes web, des plateformes et des types d'organisations à surveiller. La collecte automatique des offres n'est pas encore implémentée.
 
 La prochaine étape produit consiste à brancher des sources publiques ou autorisées pour récupérer des offres récentes, les dédupliquer, vérifier les liens, puis les classer par fraîcheur, pertinence et fiabilité perçue de la source.
 

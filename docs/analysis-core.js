@@ -544,13 +544,11 @@
       .filter(function (term) {
         return ignoredKeywords.indexOf(normalize(term)) === -1;
       });
-    var domainParts = unique(
-      scoredDomains.map(function (item) {
-        return item.label;
-      })
-        .concat(skills)
-        .concat(keywords)
-    ).slice(0, 4);
+    var primaryDomains = scoredDomains.map(function (item) {
+      return item.label;
+    }).slice(0, 2);
+    var fallbackTerms = unique(skills.concat(keywords)).slice(0, 3);
+    var domainParts = primaryDomains.length ? primaryDomains : fallbackTerms;
 
     return {
       domain: domainParts.join(" "),
@@ -610,7 +608,7 @@
       platforms: SECTOR_PLATFORMS[sectorId] || SECTOR_PLATFORMS.general,
       organizationsToWatch: SECTOR_ORG_CATEGORIES[sectorId] || SECTOR_ORG_CATEGORIES.general,
       automationNote:
-        "Le radar prépare une recherche web d'offres à partir de sources publiques ou autorisées : mots-clés, requêtes et plateformes à consulter. Aucune connexion à LinkedIn, aucun mot de passe, aucune automatisation de compte. Dans cette version, lance les requêtes générées ou configure des alertes sur les plateformes recommandées. La collecte automatique et le classement des offres par fraîcheur, pertinence et fiabilité seront ajoutés dans une prochaine étape, avec redirection vers la source d'origine."
+        "Le radar prépare une recherche web d'offres à partir de sources publiques ou autorisées : mots-clés, requêtes et plateformes à consulter. Aucune connexion à LinkedIn, aucun mot de passe, aucune automatisation de compte. La collecte automatique, la vérification des liens et le classement par fraîcheur, pertinence et fiabilité seront ajoutés dans une prochaine étape, avec redirection vers la source d'origine."
     };
   }
 

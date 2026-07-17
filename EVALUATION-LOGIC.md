@@ -54,7 +54,7 @@ Quand aucune offre précise n'existe encore, le Radar peut utiliser uniquement l
 - mots-clés fréquents via `topKeywords()` ;
 - secteur probable via `detectSector()`, seulement si l'utilisateur n'a pas choisi un secteur plus précis.
 
-Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de CV et les recherches de stage sans offre cible. Il sert à générer des mots-clés, requêtes Google, plateformes et types d'organisations à surveiller. Il ne remplace pas l'analyse complète offre-CV-lettre-LinkedIn, car sans offre il n'est pas possible de dire si le CV correspond à des critères de recrutement précis.
+Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de CV et les recherches de stage sans offre cible. Il sert à générer des mots-clés, requêtes web, plateformes et types d'organisations à surveiller. Il ne remplace pas l'analyse complète offre-CV-lettre-LinkedIn, car sans offre il n'est pas possible de dire si le CV correspond à des critères de recrutement précis.
 
 ### 2 ter. Recherche web d'offres
 

@@ -113,6 +113,8 @@ test("builds opportunity radar pistes from a cv when no domain is provided", () 
   });
   assert.equal(radar.inferredFromCv, true);
   assert.ok(radar.inferredProfile.domain.length > 0);
+  assert.ok(radar.inferredProfile.domains.length <= 5);
+  assert.ok(radar.inferredProfile.domain.length <= 45);
   assert.ok(radar.keywords.length > 0);
   assert.ok(radar.googleQueries.length > 0);
   assert.ok(

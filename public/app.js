@@ -528,7 +528,7 @@
       '<div class="section-card"><h3>Mots-clés de recherche</h3><div class="tags">' +
       tagsForCopy(radar.keywords) +
       "</div></div>" +
-      '<div class="section-card"><h3>Requêtes Google prêtes à copier</h3>' +
+      '<div class="section-card"><h3>Requêtes web prêtes à copier</h3>' +
       queryList(radar.googleQueries) +
       "</div>" +
       '<div class="section-card"><h3>Plateformes recommandées (' +
@@ -624,9 +624,10 @@
       opportunityStatus.dataset.tone = "bad";
       return;
     }
-    var cvText = field("cv").value.trim();
+    var radarCvText = radarField("cvText").value.trim();
+    var cvText = radarCvText || field("cv").value.trim();
     if (!cvText) {
-      opportunityStatus.textContent = "Renseigne d'abord ton CV dans le formulaire « Analyse candidature », plus haut.";
+      opportunityStatus.textContent = "Importe un CV dans le Radar ou renseigne le CV dans le formulaire « Analyse candidature ».";
       opportunityStatus.dataset.tone = "bad";
       return;
     }
