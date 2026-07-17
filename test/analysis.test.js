@@ -134,11 +134,25 @@ test("analyzes a standalone cv without requiring a job offer", () => {
   );
   assert.ok(analysis.score >= 0 && analysis.score <= 100);
   assert.ok(analysis.sections.length > 0);
+  assert.ok(analysis.programChecks.length > 0);
   assert.ok(analysis.sections.some((section) => section.passed));
+  assert.ok(analysis.programChecks.some((section) => /coordonnées utiles/i.test(section.label)));
   assert.ok(analysis.ats.score > 0);
   assert.ok(analysis.skills.length > 0 || analysis.keywords.length > 0);
   assert.ok(analysis.recommendations.length > 0);
   assert.match(analysis.note, /offre précise/);
+});
+
+test("standalone cv analysis flags sensitive personal information", () => {
+  const analysis = analyzeStandaloneCv(
+    "Contact : raissa@example.com. Profil professionnel assistante administrative. " +
+      "Expériences : 2022 à 2024, gestion administrative, accueil client et communication. " +
+      "Formation : Licence. Compétences : Excel, Word, français B2, anglais B1. " +
+      "Nationalité : Burkinabè. Situation matrimoniale : célibataire."
+  );
+  const privacyCheck = analysis.programChecks.find((check) => /coordonnées utiles/i.test(check.label));
+  assert.equal(privacyCheck.passed, false);
+  assert.ok(analysis.recommendations.some((tip) => /informations personnelles/i.test(tip)));
 });
 
 test("builds internal offer search queries and scores real offer links", () => {

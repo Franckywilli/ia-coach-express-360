@@ -802,6 +802,9 @@
       '<div class="cv-analysis-block"><h3>Rubriques et lisibilité</h3>' +
       checkList(analysis.sections.concat(analysis.ats.checks)) +
       "</div>" +
+      '<div class="cv-analysis-block"><h3>Critères issus du programme CV</h3>' +
+      checkList(analysis.programChecks || []) +
+      "</div>" +
       '<div class="cv-analysis-block"><h3>Compétences et mots-clés visibles</h3><div class="tags">' +
       tags(analysis.domains.concat(analysis.skills, analysis.keywords).slice(0, 16)) +
       "</div></div>" +

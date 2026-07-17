@@ -779,6 +779,30 @@
     return 35;
   }
 
+  function cvHasActionProof(cvText) {
+    return /gere|gerer|developpe|developper|cree|creer|organise|organiser|anime|animer|redige|rediger|coordonne|coordonner|suivi|mettre en place|mis en place|prospecte|prospection|accueilli|vendu|analyse|participe|participee|formation|accompagnement/.test(normalize(cvText));
+  }
+
+  function cvHasQuantifiedProof(cvText) {
+    return /(\d+\s*(%|ans?|mois|clients?|personnes?|participants?|projets?|ventes?|dossiers?|fcfa|xof|eur|€))|kpi|chiffre|pourcentage|augmentation|reduction|croissance|resultat/.test(normalize(cvText));
+  }
+
+  function cvHasSensitivePersonalInfo(cvText) {
+    return /origine|nationalite|lieu de naissance|date de naissance|situation matrimoniale|celibataire|marie|mariee|nombre d enfants|enfants a charge/.test(normalize(cvText));
+  }
+
+  function cvHasLanguageLevels(cvText) {
+    var normalized = normalize(cvText);
+    return /(francais|anglais|espagnol|allemand|arabe|moor[eé]|dioula|fulfulde)/.test(normalized) &&
+      /(a1|a2|b1|b2|c1|c2|debutant|intermediaire|avance|courant|bilingue|professionnel|natif)/.test(normalized);
+  }
+
+  function cvHasContextualInterests(cvText) {
+    var normalized = normalize(cvText);
+    return /(centre d interet|centres d interet|hobbies|loisirs|benevolat|benevole)/.test(normalized) &&
+      /(depuis|ans|club|association|pratique|competition|benevole|organisation|lecture|sport)/.test(normalized);
+  }
+
   function cvStructureChecks(cvText) {
     var normalized = normalize(cvText);
     var raw = String(cvText || "");
@@ -806,6 +830,59 @@
     ];
   }
 
+  function cvProgramChecks(cvText, profile, wordCount) {
+    var normalized = normalize(cvText);
+    return [
+      {
+        label: "Titre ou objectif professionnel ciblé",
+        passed: !!profile.domain || /titre|objectif|a la recherche|poste vise|candidature|alternance|stage|emploi/.test(normalized),
+        recommendation: "Ajouter un titre ou objectif clair : métier visé, niveau et mots-clés utiles."
+      },
+      {
+        label: "Coordonnées utiles sans informations personnelles inutiles",
+        passed: !cvHasSensitivePersonalInfo(cvText),
+        recommendation: "Retirer les informations personnelles non nécessaires : origine, nationalité, lieu de naissance ou situation matrimoniale."
+      },
+      {
+        label: "Expériences avec dates ou périodes",
+        passed: /(\b20\d{2}\b|\b19\d{2}\b|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|aujourd hui|present)/.test(normalized),
+        recommendation: "Ajouter des dates ou périodes sur les expériences, stages, formations et projets."
+      },
+      {
+        label: "Missions formulées avec verbes d'action",
+        passed: cvHasActionProof(cvText),
+        recommendation: "Présenter les expériences avec des verbes d'action : gérer, organiser, créer, suivre, rédiger, coordonner."
+      },
+      {
+        label: "Résultats ou preuves chiffrées",
+        passed: cvHasQuantifiedProof(cvText),
+        recommendation: "Ajouter des chiffres vérifiables quand c'est vrai : volumes, durée, nombre de clients, projets, participants ou pourcentages."
+      },
+      {
+        label: "Compétences métier et outils visibles",
+        passed: profile.skills.length >= 3 || profile.keywords.length >= 6,
+        recommendation: "Mettre les compétences les plus pertinentes pour le poste visé au début de la rubrique compétences."
+      },
+      {
+        label: "Langues avec niveau",
+        passed: cvHasLanguageLevels(cvText),
+        recommendation: "Indiquer les langues avec un niveau lisible : A1-C2, courant, professionnel, bilingue ou natif."
+      },
+      {
+        label: "Centres d'intérêt contextualisés",
+        passed: cvHasContextualInterests(cvText),
+        recommendation: "Garder seulement les centres d'intérêt utiles et les contextualiser : pratique depuis X ans, bénévolat, club, association."
+      },
+      {
+        label: "CV concis et exploitable",
+        passed: wordCount >= 120 && wordCount <= 850,
+        recommendation: wordCount < 120
+          ? "Développer le CV avec des missions, outils utilisés et preuves concrètes."
+          : "Raccourcir le CV pour garder les informations les plus utiles au recruteur."
+      }
+    ];
+  }
+
   function analyzeStandaloneCv(cvText) {
     cvText = String(cvText || "").trim();
     var profile = inferRadarProfileFromCv(cvText);
@@ -813,19 +890,21 @@
     var ats = atsChecks(cvText, []);
     var wordCount = rawWordCount(cvText);
     var lengthScore = lengthScoreForCv(wordCount);
+    var programChecks = cvProgramChecks(cvText, profile, wordCount);
+    var allChecks = sections.concat(programChecks);
     var structureScore = scoreFromRatio(
-      sections.filter(function (section) {
+      allChecks.filter(function (section) {
         return section.passed;
       }).length,
-      sections.length
+      allChecks.length
     );
     var signalScore = Math.min(100, (profile.skills.length * 10) + (profile.keywords.length * 5) + (profile.domains.length * 8));
     var score = Math.round(structureScore * 0.42 + ats.score * 0.28 + lengthScore * 0.18 + signalScore * 0.12);
     var recommendations = [];
 
-    sections.forEach(function (section) {
+    allChecks.forEach(function (section) {
       if (!section.passed) {
-        recommendations.push("Ajouter ou rendre plus visible : " + section.label.toLowerCase() + ".");
+        recommendations.push(section.recommendation || ("Ajouter ou rendre plus visible : " + section.label.toLowerCase() + "."));
       }
     });
     if (wordCount < 120) {
@@ -855,6 +934,7 @@
       structureScore: structureScore,
       signalScore: signalScore,
       sections: sections,
+      programChecks: programChecks,
       ats: ats,
       domains: profile.domains,
       suggestedDomain: profile.domain,

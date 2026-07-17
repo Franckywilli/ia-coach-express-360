@@ -47,6 +47,7 @@ Cette analyse CV seul ne mesure pas la correspondance avec une offre précise. E
 
 - la présence des rubriques clés (contact, profil, expériences, formation, compétences) ;
 - la lisibilité ATS pédagogique ;
+- les critères issus du programme vidéo CV : titre ciblé, coordonnées utiles, expériences datées, verbes d'action, preuves chiffrées, langues avec niveau et centres d'intérêt contextualisés ;
 - la longueur du CV ;
 - les domaines, compétences et mots-clés visibles ;
 - les actions prioritaires pour rendre le CV plus clair.
@@ -85,6 +86,8 @@ L'évaluation croise cinq éléments :
 Règle produit : l'IA ne doit jamais inventer une compétence, une expérience, un diplôme ou un résultat, et chaque recommandation doit toujours être expliquée (jamais un score seul sans détail).
 
 Le détail complet, avec la correspondance fonction par fonction dans `analysis-core.js` et les limites connues, est dans [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md).
+
+Les enseignements extraits du module vidéo **1- LE CV** sont synthétisés dans [CV-VIDEO-LEARNINGS.md](./CV-VIDEO-LEARNINGS.md).
 
 ## Lancer en local
 

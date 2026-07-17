@@ -52,6 +52,7 @@ Quand l'utilisateur importe seulement un CV, le module Analyse du CV extrait le 
 - les rubriques structurantes via `cvStructureChecks()` : contact, profil/résumé, expériences, formation, compétences ;
 - la lisibilité ATS pédagogique via `atsChecks(cvText, [])`, sans critère de mots-clés d'offre puisqu'aucune offre n'est fournie ;
 - la longueur du CV via `lengthScoreForCv()` ;
+- les critères issus du module vidéo CV via `cvProgramChecks()` : titre ciblé, coordonnées utiles, absence d'informations personnelles inutiles, dates, verbes d'action, preuves chiffrées, compétences métier, langues avec niveau et centres d'intérêt contextualisés ;
 - les domaines, compétences et mots-clés visibles via `inferRadarProfileFromCv()`.
 
 Le score obtenu est un indicateur de clarté et d'exploitabilité du CV. Il ne dit pas que le CV est adapté à un poste précis. Pour mesurer l'adéquation réelle à une candidature, il faut utiliser `analyzeCv(job, cvText)` avec une offre.
