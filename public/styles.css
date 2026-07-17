@@ -271,6 +271,14 @@ label span,
   font-weight: 800;
 }
 
+label small {
+  color: var(--muted);
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 750;
+  margin-left: 4px;
+}
+
 input,
 select,
 textarea {
@@ -498,9 +506,68 @@ textarea:focus {
 }
 
 .radar-section {
+  background:
+    linear-gradient(180deg, rgba(255, 198, 26, 0.08), rgba(255, 198, 26, 0.025) 38%, transparent 100%);
+  border-top: 1px solid rgba(255, 198, 26, 0.36);
   display: grid;
-  gap: 18px;
-  margin-top: 28px;
+  gap: 22px;
+  margin-top: 34px;
+  padding-top: 28px;
+}
+
+.radar-identity {
+  align-items: center;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.radar-brand {
+  align-items: center;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-width: 0;
+}
+
+.radar-logo {
+  background: #000;
+  border: 1px solid rgba(255, 198, 26, 0.35);
+  border-radius: 18px;
+  display: block;
+  height: 220px;
+  object-fit: contain;
+  width: 220px;
+}
+
+.radar-brand h2 {
+  font-size: 1.8rem;
+  line-height: 1.08;
+  margin-bottom: 10px;
+}
+
+.radar-brand p:last-child {
+  color: #d7d0bf;
+  margin-bottom: 0;
+  max-width: 680px;
+}
+
+.radar-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  justify-content: flex-end;
+}
+
+.radar-pills span {
+  background: rgba(255, 198, 26, 0.1);
+  border: 1px solid rgba(255, 198, 26, 0.3);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 0.82rem;
+  font-weight: 850;
+  padding: 8px 11px;
+  white-space: nowrap;
 }
 
 .tag-copy {
@@ -677,6 +744,15 @@ li {
     grid-template-columns: 1fr;
   }
 
+  .radar-identity {
+    align-items: start;
+    grid-template-columns: 1fr;
+  }
+
+  .radar-pills {
+    justify-content: flex-start;
+  }
+
   .input-panel {
     position: static;
   }
@@ -721,6 +797,31 @@ li {
   .input-panel,
   .safety-panel {
     padding: 14px;
+  }
+
+  .radar-section {
+    margin-top: 24px;
+    padding-top: 22px;
+  }
+
+  .radar-brand {
+    gap: 14px;
+    grid-template-columns: 1fr;
+  }
+
+  .radar-logo {
+    height: auto;
+    justify-self: center;
+    max-width: 280px;
+    width: 100%;
+  }
+
+  .radar-brand h2 {
+    font-size: 1.38rem;
+  }
+
+  .radar-pills span {
+    white-space: normal;
   }
 
   .query-row,

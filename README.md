@@ -17,6 +17,7 @@ Transformer une offre d'emploi en candidature ciblée, cohérente et prête à a
 - estime une compatibilité ATS pédagogique ;
 - analyse la lettre de motivation ;
 - analyse un résumé LinkedIn ;
+- génère des pistes de recherche avec le Radar Emploi & Stage, même avec un CV seul ;
 - génère des recommandations prioritaires ;
 - prépare des questions d'entretien ;
 - exporte le rapport en Markdown.
@@ -36,6 +37,15 @@ Chaque zone d'analyse accepte maintenant un fichier ou une saisie manuelle :
 Les fichiers sont lus dans le navigateur, puis le texte extrait est placé dans le champ correspondant avant l'analyse. Les anciens fichiers `.doc` ne sont pas encore supportés : il faut les enregistrer en `.docx` ou en PDF. Les PDF scannés comme des images peuvent produire un texte vide ou incomplet, car l'OCR n'est pas encore intégré.
 
 Les lecteurs PDF/DOCX sont chargés côté navigateur via CDN dans cette version statique du prototype.
+
+## Radar Emploi & Stage
+
+Le Radar peut fonctionner de deux façons :
+
+- avec une localisation, un domaine/métier, un niveau et un secteur ;
+- avec un CV seul : le prototype extrait le texte du CV, détecte des domaines probables, des compétences visibles et un secteur probable, puis génère des mots-clés, des requêtes Google et des plateformes à consulter.
+
+Ce mode sert surtout aux candidatures spontanées ou aux candidats qui veulent savoir où chercher avant d'avoir une offre précise. Il ne remplace pas l'analyse complète d'une candidature : dès qu'une vraie offre existe, le score doit rester calculé par rapport à cette offre.
 
 ## Logique d'évaluation
 
@@ -104,7 +114,7 @@ docs/
 
 ## Prochaines améliorations
 
-- importer PDF/DOCX ;
+- ajouter un OCR pour les PDF scannés comme des images ;
 - brancher une vraie API IA ;
 - ajouter un historique local des candidatures ;
 - permettre l'export PDF ;

@@ -101,6 +101,23 @@ test("builds an opportunity radar with keywords, queries, platforms and organiza
   assert.match(radar.automationNote, /API|sources autorisées/);
 });
 
+test("builds opportunity radar pistes from a cv when no domain is provided", () => {
+  const radar = buildOpportunityRadar({
+    cvText: fixture.cv,
+    location: "Ouagadougou, Burkina Faso",
+    level: "Junior (0-2 ans)",
+    sector: "general",
+    opportunityType: "Stage"
+  });
+  assert.equal(radar.inferredFromCv, true);
+  assert.ok(radar.inferredProfile.domain.length > 0);
+  assert.ok(radar.keywords.length > 0);
+  assert.ok(radar.googleQueries.length > 0);
+  assert.ok(
+    radar.keywords.some((keyword) => /projet|communication|excel|organisation/i.test(keyword))
+  );
+});
+
 test("falls back to a general sector when none is provided", () => {
   const radar = buildOpportunityRadar({ domain: "communication" });
   assert.equal(radar.sector.id, "general");

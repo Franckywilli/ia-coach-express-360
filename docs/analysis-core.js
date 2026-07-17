@@ -43,6 +43,41 @@
     "logistique", "comptabilite", "marketing digital", "anglais", "francais"
   ];
 
+  var RADAR_DOMAIN_PATTERNS = [
+    {
+      label: "gestion de projet",
+      terms: ["gestion de projet", "projet", "coordination", "suivi", "rapport", "budget", "terrain"]
+    },
+    {
+      label: "communication",
+      terms: ["communication", "reseaux sociaux", "contenu", "redaction", "canva", "marketing", "visibilite"]
+    },
+    {
+      label: "administration",
+      terms: ["administratif", "administration", "secretariat", "accueil", "classement", "assistant"]
+    },
+    {
+      label: "commercial",
+      terms: ["commercial", "vente", "client", "prospection", "negociation", "relation client"]
+    },
+    {
+      label: "finance comptabilite",
+      terms: ["finance", "comptabilite", "facture", "tresorerie", "budget", "caisse"]
+    },
+    {
+      label: "informatique",
+      terms: ["informatique", "developpement", "support", "python", "javascript", "sql", "reseau"]
+    },
+    {
+      label: "logistique",
+      terms: ["logistique", "stock", "approvisionnement", "transport", "inventaire", "magasin"]
+    },
+    {
+      label: "suivi evaluation",
+      terms: ["suivi evaluation", "collecte de donnees", "indicateurs", "reporting", "analyse", "enquete"]
+    }
+  ];
+
   function normalize(text) {
     return String(text || "")
       .toLowerCase()
@@ -471,13 +506,81 @@
     return parts.filter(Boolean).join(" ").trim();
   }
 
+  function inferRadarProfileFromCv(cvText) {
+    if (!String(cvText || "").trim()) {
+      return {
+        domain: "",
+        domains: [],
+        skills: [],
+        keywords: [],
+        sector: { id: "general", label: "Généraliste", score: 0 }
+      };
+    }
+
+    var scoredDomains = RADAR_DOMAIN_PATTERNS.map(function (pattern) {
+      var score = pattern.terms.reduce(function (sum, term) {
+        return sum + (containsTerm(cvText, term) ? 1 : 0);
+      }, 0);
+      return { label: pattern.label, score: score };
+    })
+      .filter(function (item) {
+        return item.score > 0;
+      })
+      .sort(function (a, b) {
+        return b.score - a.score || a.label.localeCompare(b.label);
+      });
+
+    var skills = unique(
+      extractKnownSkills(cvText, TECH_SKILLS).concat(extractKnownSkills(cvText, SOFT_SKILLS))
+    );
+    var ignoredKeywords = [
+      "experience", "experiences", "competence", "competences", "formation",
+      "diplome", "junior", "senior", "stage", "stages", "curriculum", "vitae"
+    ];
+    var keywords = topKeywords(cvText, 14)
+      .map(function (item) {
+        return item.term;
+      })
+      .filter(function (term) {
+        return ignoredKeywords.indexOf(normalize(term)) === -1;
+      });
+    var domainParts = unique(
+      scoredDomains.map(function (item) {
+        return item.label;
+      })
+        .concat(skills)
+        .concat(keywords)
+    ).slice(0, 4);
+
+    return {
+      domain: domainParts.join(" "),
+      domains: scoredDomains.map(function (item) {
+        return item.label;
+      }).slice(0, 5),
+      skills: skills.slice(0, 8),
+      keywords: unique(keywords).slice(0, 8),
+      sector: detectSector(cvText)
+    };
+  }
+
   function buildOpportunityRadar(input) {
     input = input || {};
     var location = String(input.location || "").trim();
     var domain = String(input.domain || "").trim();
+    var cvText = String(input.cvText || "").trim();
     var level = String(input.level || "").trim();
     var opportunityType = String(input.opportunityType || "").trim();
-    var sectorId = SECTOR_ORG_CATEGORIES[input.sector] ? input.sector : "general";
+    var inferredProfile = inferRadarProfileFromCv(cvText);
+    var inferredFromCv = !domain && !!inferredProfile.domain;
+    if (inferredFromCv) {
+      domain = inferredProfile.domain;
+    }
+    var requestedSector = SECTOR_ORG_CATEGORIES[input.sector] ? input.sector : "general";
+    var sectorInferredFromCv =
+      requestedSector === "general" &&
+      inferredProfile.sector &&
+      inferredProfile.sector.id !== "general";
+    var sectorId = sectorInferredFromCv ? inferredProfile.sector.id : requestedSector;
     var sectorLabel = sectorLabelFor(sectorId);
 
     var keywords = unique([
@@ -499,6 +602,9 @@
 
     return {
       sector: { id: sectorId, label: sectorLabel },
+      inferredFromCv: inferredFromCv,
+      sectorInferredFromCv: sectorInferredFromCv,
+      inferredProfile: inferredProfile,
       keywords: keywords,
       googleQueries: googleQueries,
       platforms: SECTOR_PLATFORMS[sectorId] || SECTOR_PLATFORMS.general,

@@ -395,6 +395,8 @@
   var radarStatus = document.querySelector("[data-radar-status]");
   var radarEmpty = document.querySelector("[data-radar-empty]");
   var radarReport = document.querySelector("[data-radar-report]");
+  var radarCvFileInput = document.querySelector("[data-radar-cv-file]");
+  var radarCvStatus = document.querySelector("[data-radar-cv-status]");
   var opportunityForm = document.querySelector("[data-opportunity-form]");
   var opportunityStatus = document.querySelector("[data-opportunity-status]");
   var opportunityList = document.querySelector("[data-opportunity-list]");
@@ -406,6 +408,7 @@
 
   function readRadarInput() {
     return {
+      cvText: radarField("cvText").value.trim(),
       location: radarField("location").value.trim(),
       domain: radarField("domain").value.trim(),
       level: radarField("level").value,
@@ -415,10 +418,41 @@
   }
 
   function validateRadarInput(input) {
-    if (!input.domain) {
-      return "Ajoute au moins un domaine ou métier visé.";
+    if (!input.domain && input.cvText.length < 80) {
+      return "Ajoute un domaine/métier ou importe ton CV dans le Radar.";
     }
     return "";
+  }
+
+  function setRadarCvStatus(message, tone) {
+    if (!radarCvStatus) return;
+    radarCvStatus.textContent = message;
+    radarCvStatus.dataset.tone = tone || "";
+  }
+
+  function importRadarCv(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+
+    setRadarCvStatus("Lecture de " + file.name + "…", "");
+    radarStatus.textContent = "Lecture du CV pour le Radar…";
+    radarStatus.dataset.tone = "";
+
+    readDocumentFile(file)
+      .then(function (text) {
+        if (text.length < 30) {
+          throw new Error("Le texte extrait est trop court. Le fichier est peut-être scanné en image ou mal exporté.");
+        }
+        radarField("cvText").value = text;
+        setRadarCvStatus("CV extrait : " + text.length + " caractères depuis " + file.name + ".", "ok");
+        radarStatus.textContent = "CV Radar importé. Tu peux générer les pistes.";
+        radarStatus.dataset.tone = "ok";
+      })
+      .catch(function (error) {
+        setRadarCvStatus(error.message, "bad");
+        radarStatus.textContent = error.message;
+        radarStatus.dataset.tone = "bad";
+      });
   }
 
   function copyToClipboard(text) {
@@ -471,10 +505,26 @@
     );
   }
 
+  function renderInferredRadarProfile(radar) {
+    if (!radar.inferredFromCv) return "";
+    var profile = radar.inferredProfile || {};
+    var details = [];
+    if (profile.domain) details.push("Domaine proposé : " + profile.domain);
+    if (radar.sectorInferredFromCv) details.push("Secteur détecté : " + radar.sector.label);
+    return (
+      '<div class="section-card"><h3>Profil détecté depuis le CV</h3><p class="muted">' +
+      escapeHtml(details.join(" · ") || "Le Radar a utilisé les signaux visibles dans le CV.") +
+      '</p><div class="tags">' +
+      tags((profile.domains || []).concat(profile.skills || [], profile.keywords || []).slice(0, 12)) +
+      "</div></div>"
+    );
+  }
+
   function renderRadarReport(radar) {
     radarEmpty.hidden = true;
     radarReport.hidden = false;
     radarReport.innerHTML =
+      renderInferredRadarProfile(radar) +
       '<div class="section-card"><h3>Mots-clés de recherche</h3><div class="tags">' +
       tagsForCopy(radar.keywords) +
       "</div></div>" +
@@ -505,9 +555,15 @@
     }
     var radar = window.CareerCoach360.buildOpportunityRadar(input);
     renderRadarReport(radar);
-    radarStatus.textContent = "Pistes générées.";
+    radarStatus.textContent = radar.inferredFromCv ? "Pistes générées depuis le CV." : "Pistes générées.";
     radarStatus.dataset.tone = "ok";
   });
+
+  if (radarCvFileInput) {
+    radarCvFileInput.addEventListener("change", function () {
+      importRadarCv(radarCvFileInput);
+    });
+  }
 
   radarReport.addEventListener("click", function (event) {
     var trigger = event.target.closest("[data-copy]");

@@ -103,18 +103,48 @@
         </div>
       </section>
 
-      <section class="radar-section">
+      <section class="radar-section" aria-labelledby="radar-title">
+        <div class="radar-identity">
+          <div class="radar-brand">
+            <img class="radar-logo" src="./radar-logo.png" width="240" height="240" alt="Radar CE 360 Emploi & Stage">
+            <div>
+              <p class="eyebrow">Module dédié</p>
+              <h2 id="radar-title">Radar CE 360 Emploi &amp; Stage</h2>
+              <p>
+                Un espace séparé pour partir d'un CV seul, chercher les bonnes pistes,
+                puis noter les offres trouvées avant de préparer une candidature complète.
+              </p>
+            </div>
+          </div>
+          <div class="radar-pills" aria-label="Modes du Radar">
+            <span>CV seul</span>
+            <span>Stage</span>
+            <span>Emploi</span>
+            <span>Candidature spontanée</span>
+          </div>
+        </div>
+
         <section class="workspace">
           <form class="input-panel" data-radar-form>
             <div class="panel-head">
               <div>
-                <p class="eyebrow">Radar Emploi &amp; Stage</p>
-                <h2>Repère les bonnes opportunités</h2>
+                <p class="eyebrow">Paramètres du Radar</p>
+                <h2>Générer mes pistes</h2>
                 <p>
-                  Renseigne ta situation pour générer des mots-clés de recherche, des requêtes
-                  Google prêtes à copier, des plateformes et des organisations à surveiller.
+                  Importe ton CV seul ou renseigne ta situation pour générer des mots-clés,
+                  des requêtes Google prêtes à copier, des plateformes et des organisations à surveiller.
                 </p>
               </div>
+            </div>
+
+            <div class="document-field">
+              <div class="document-head">
+                <label for="radar-cv-text">CV pour le Radar</label>
+                <span>PDF, DOCX, TXT ou saisie manuelle</span>
+              </div>
+              <input type="file" data-radar-cv-file accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
+              <textarea id="radar-cv-text" data-radar-field="cvText" placeholder="Importe ou colle ton CV pour générer des pistes même sans offre d'emploi précise."></textarea>
+              <p class="file-status" data-radar-cv-status>Aucun CV importé dans le Radar.</p>
             </div>
 
             <label>
@@ -123,7 +153,7 @@
             </label>
 
             <label>
-              <span>Domaine ou métier visé</span>
+              <span>Domaine ou métier visé <small>(optionnel si CV importé)</small></span>
               <input type="text" data-radar-field="domain" placeholder="Ex : gestion de projet, communication, informatique">
             </label>
 
@@ -171,8 +201,8 @@
                 <span>Radar</span>
                 <h2>Tes pistes de recherche apparaîtront ici.</h2>
                 <p>
-                  Remplis le formulaire pour générer des mots-clés, des requêtes Google, des
-                  plateformes et des organisations à surveiller.
+                  Importe ton CV dans le Radar ou remplis les paramètres pour générer des mots-clés,
+                  des requêtes Google, des plateformes et des organisations à surveiller.
                 </p>
               </div>
             </section>

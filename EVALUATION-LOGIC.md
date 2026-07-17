@@ -43,6 +43,19 @@ Fonction : `analyzeCv(job, cvText)`.
 
 Le score CV (`cv.score`) pondère l'alignement avec l'offre (70 %) et le score ATS (30 %).
 
+### 2 bis. Radar Emploi & Stage avec CV seul
+
+Fonction : `buildOpportunityRadar(input)`.
+
+Quand aucune offre précise n'existe encore, le Radar peut utiliser uniquement le CV (`input.cvText`) pour générer des pistes de recherche. Dans ce cas, le moteur n'attribue pas un score de qualité au CV. Il extrait seulement des signaux utiles pour chercher :
+
+- domaines probables via `RADAR_DOMAIN_PATTERNS` (gestion de projet, communication, administration, etc.) ;
+- compétences visibles via `extractKnownSkills()` ;
+- mots-clés fréquents via `topKeywords()` ;
+- secteur probable via `detectSector()`, seulement si l'utilisateur n'a pas choisi un secteur plus précis.
+
+Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de CV et les recherches de stage sans offre cible. Il sert à générer des mots-clés, requêtes Google, plateformes et types d'organisations à surveiller. Il ne remplace pas l'analyse complète offre-CV-lettre-LinkedIn, car sans offre il n'est pas possible de dire si le CV correspond à des critères de recrutement précis.
+
 ### 3. La lettre de motivation
 
 Fonction : `analyzeLetter(job, cv, letterText)`.
