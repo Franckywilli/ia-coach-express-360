@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IA Coach Express 360</title>
+    <meta
+      name="description"
+      content="Analyse une offre, un CV, une lettre et LinkedIn pour produire une candidature ciblee."
+    >
+    <link rel="stylesheet" href="./styles.css">
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img class="brand-mark" src="./logo.svg" width="42" height="42" alt="IA Coach Express 360 logo">
+          <div>
+            <strong>IA Coach Express 360</strong>
+            <span>Carriere Express 360</span>
+          </div>
+        </div>
+        <span class="status" data-status>Prototype local</span>
+      </header>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Candidature ciblee</p>
+          <h1>Transforme une offre d'emploi en plan d'action clair.</h1>
+          <p>
+            Colle une offre, ton CV, ta lettre et ton profil LinkedIn. Le prototype detecte
+            les mots-cles, les ecarts et les priorites avant l'envoi.
+          </p>
+        </div>
+        <aside class="hero-panel">
+          <strong>Regle produit</strong>
+          <p>
+            L'outil aide a mieux presenter ton vrai parcours. Il ne doit pas inventer une
+            competence, une experience ou un diplome.
+          </p>
+        </aside>
+      </section>
+
+      <section class="workspace">
+        <form class="input-panel" data-form>
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Nouvelle candidature</p>
+              <h2>Documents a analyser</h2>
+            </div>
+            <button class="ghost-button" type="button" data-sample>Charger un exemple</button>
+          </div>
+
+          <label>
+            <span>Offre d'emploi</span>
+            <textarea data-field="jobOffer" placeholder="Colle ici le texte de l'offre, les missions, les competences demandees..."></textarea>
+          </label>
+
+          <label>
+            <span>CV du candidat</span>
+            <textarea data-field="cv" placeholder="Colle ici les sections principales du CV: profil, experiences, competences, formations..."></textarea>
+          </label>
+
+          <label>
+            <span>Lettre de motivation</span>
+            <textarea data-field="letter" placeholder="Colle ici la lettre actuelle, meme si elle est encore brouillon."></textarea>
+          </label>
+
+          <label>
+            <span>LinkedIn</span>
+            <textarea data-field="linkedIn" placeholder="Colle le titre LinkedIn, la section Infos et les competences principales."></textarea>
+          </label>
+
+          <div class="form-actions">
+            <button class="primary-button" type="submit">Analyser la candidature</button>
+            <button class="ghost-button" type="button" data-clear>Effacer</button>
+          </div>
+        </form>
+
+        <section class="report-panel" data-empty>
+          <div class="empty-state">
+            <span>01</span>
+            <h2>Le rapport apparaitra ici.</h2>
+            <p>Commence avec l'exemple ou colle une vraie offre pour tester le parcours complet.</p>
+          </div>
+        </section>
+
+        <section class="report-panel" data-report hidden></section>
+      </section>
+    </main>
+
+    <script src="./analysis-core.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
