@@ -1,8 +1,6 @@
 # Enseignements du module vidéo "1- LE CV"
 
-Ce document synthétise les informations extraites du dossier vidéo :
-
-`D:\PACK CARRIERE EXPRESS 360\PROGRAMME CARRIERE EXPRESS 360\A MODULES VIDEO\1- LE CV`
+Ce document synthétise les informations extraites du module vidéo interne "1- LE CV" du programme Carrière Express 360 (contenu de formation propriétaire, non inclus dans ce dépôt).
 
 Méthode utilisée : métadonnées vidéo + captures clés réparties dans chaque vidéo. Aucune transcription audio complète n'a encore été faite. Les règles ci-dessous sont donc basées sur les titres des vidéos, les textes visibles dans les captures et la structure visuelle observée.
 

@@ -16,6 +16,13 @@
   var PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
   var MAMMOTH_SCRIPT = "https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js";
 
+  // Hashes epingles pour ces versions precises (sha384). PDFJS_WORKER est charge
+  // en tant que Web Worker par pdf.js lui-meme : le constructeur Worker() ne
+  // supporte pas l'attribut integrity, seuls les <script> ci-dessous en beneficient.
+  var SCRIPT_INTEGRITY = {};
+  SCRIPT_INTEGRITY[PDFJS_SCRIPT] = "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e";
+  SCRIPT_INTEGRITY[MAMMOTH_SCRIPT] = "sha384-nFoSjZIoH3CCp8W639jJyQkuPHinJ2NHe7on1xvlUA7SuGfJAfvMldrsoAVm6ECz";
+
   var fieldLabels = {
     jobOffer: "offre",
     cv: "CV",
@@ -94,6 +101,9 @@
       script.src = url;
       script.async = true;
       script.crossOrigin = "anonymous";
+      if (SCRIPT_INTEGRITY[url]) {
+        script.integrity = SCRIPT_INTEGRITY[url];
+      }
       script.onload = function () {
         if (window[globalName]) resolve(window[globalName]);
         else {
@@ -593,7 +603,7 @@
       })
       .filter(function (offer) {
         return (
-          offer.url &&
+          /^https?:\/\//i.test(offer.url || "") &&
           offer.locationMatched &&
           offer.languageMatched &&
           offer.score >= 50 &&
@@ -659,7 +669,7 @@
     );
   }
 
-  function renderSearchSourceNote(searchResult) {
+  function renderSearchSourceNote(radar, searchResult) {
     var errors = searchResult.sourceErrors && searchResult.sourceErrors.length
       ? " Sources indisponibles : " + searchResult.sourceErrors.join(", ") + "."
       : "";
@@ -670,10 +680,10 @@
     ].filter(Boolean).join(" · ");
     return (
       '<div class="section-card warning"><h3>Sources vérifiées</h3><p>' +
-      "Le Radar a interrogé les sources publiques connectées : " +
+      "Sources interrogées : " +
       escapeHtml((searchResult.sources || []).join(", ")) +
-      ". Aucun compte LinkedIn, aucun mot de passe et aucune automatisation de compte ne sont utilisés. " +
-      "Les liens renvoient vers la source d'origine pour vérifier l'annonce et candidater." +
+      ". " +
+      escapeHtml(radar.automationNote) +
       (filterText ? " Filtres appliqués : " + escapeHtml(filterText) + "." : "") +
       escapeHtml(errors) +
       "</p></div>"
@@ -712,7 +722,7 @@
     radarReport.innerHTML =
       renderInferredRadarProfile(radar) +
       renderOfferList(searchResult.offers || []) +
-      renderSearchSourceNote(searchResult);
+      renderSearchSourceNote(radar, searchResult);
   }
 
   radarForm.addEventListener("submit", async function (event) {

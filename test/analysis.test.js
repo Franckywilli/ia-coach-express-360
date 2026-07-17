@@ -12,8 +12,7 @@ const {
   scoreSearchOffer,
   offerMatchesSearchCriteria,
   assessCvDocument,
-  analyzeStandaloneCv,
-  scoreOpportunity
+  analyzeStandaloneCv
 } = require("../public/analysis-core");
 
 const fixture = {
@@ -283,14 +282,6 @@ test("falls back to a general sector when none is provided", () => {
   const radar = buildOpportunityRadar({ domain: "communication" });
   assert.equal(radar.sector.id, "general");
   assert.ok(radar.platforms.length > 0);
-});
-
-test("scores a manually added opportunity against the cv", () => {
-  const result = scoreOpportunity(fixture.cv, fixture.jobOffer);
-  assert.ok(result.score >= 0 && result.score <= 100);
-  assert.equal(result.sector.id, "ong");
-  assert.ok(Array.isArray(result.matchedKeywords));
-  assert.ok(Array.isArray(result.missingKeywords));
 });
 
 test("does not require a motivation letter to run", () => {

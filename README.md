@@ -74,6 +74,8 @@ Le positionnement cible du Radar est un moteur de veille d'offres, pas une conne
 
 Dans la version actuelle, le Radar interroge des sources publiques accessibles sans compte (Remotive et Arbeitnow), filtre les annonces par pertinence avec le CV, puis applique les critères de localisation et de langue renseignés par l'utilisateur. Une offre située hors de la zone demandée ou détectée dans une autre langue n'est pas affichée. Si aucune offre suffisamment pertinente n'est trouvée pour le CV, la localisation et la langue, l'interface affiche un message d'absence de résultat.
 
+Seuls des mots-clés génériques dérivés du profil (domaine, compétences, localisation) sont envoyés à Remotive comme terme de recherche ; Arbeitnow est interrogé sans aucune donnée liée au candidat. Le texte complet du CV n'est jamais transmis à un service tiers.
+
 La prochaine étape produit consiste à brancher des sources locales/régionales autorisées, par exemple des jobboards Afrique francophone ou des flux partenaires, puis à renforcer la vérification active des liens et la couverture géographique.
 
 ## Logique d'évaluation
@@ -106,6 +108,12 @@ Puis ouvrir :
 http://localhost:4273
 ```
 
+## Tester sur téléphone
+
+**Option 1 — sans rien déployer, sur le même Wi-Fi :** `npm start` affiche aussi une adresse du type `http://192.168.x.x:4273` en plus de `localhost`. Ouvre cette adresse dans le navigateur du téléphone, à condition que l'ordinateur et le téléphone soient connectés au même réseau Wi-Fi (et que le pare-feu autorise les connexions entrantes sur le port 4273).
+
+**Option 2 — via l'URL publique GitHub Pages :** une fois le déploiement automatique configuré (voir ci-dessous), l'app est accessible depuis n'importe quel téléphone, sur n'importe quel réseau, via l'URL `https://<utilisateur>.github.io/<repo>/`.
+
 ## Tester
 
 ```bash
@@ -114,17 +122,25 @@ npm run check
 
 ## Publier sur GitHub Pages
 
-GitHub Pages peut servir le dossier `/docs`.
+GitHub Pages sert le dossier `/docs`, qui est un miroir généré de `/public`.
 
-```bash
-npm run build:pages
-```
+**Déploiement automatique (recommandé) :** `.github/workflows/deploy-pages.yml` régénère et pousse `docs/` à chaque push sur `main` (après avoir vérifié que `npm run check` passe). Il suffit donc de pousser ses changements sur `main` — aucune étape manuelle supplémentaire n'est nécessaire une fois GitHub Pages activé une première fois.
 
-Ensuite configurer GitHub Pages :
+Configuration à faire une seule fois sur GitHub :
 
+- Repository → Settings → Pages
 - Source : Deploy from a branch
 - Branch : `main`
 - Folder : `/docs`
+
+**Déploiement manuel (si besoin)** :
+
+```bash
+npm run build:pages
+git add docs
+git commit -m "chore: sync docs/"
+git push
+```
 
 ## Structure
 

@@ -1184,19 +1184,7 @@
       platforms: SECTOR_PLATFORMS[sectorId] || SECTOR_PLATFORMS.general,
       organizationsToWatch: SECTOR_ORG_CATEGORIES[sectorId] || SECTOR_ORG_CATEGORIES.general,
       automationNote:
-        "Le radar recherche des offres réelles auprès des sources publiques connectées, sans connexion à LinkedIn, sans mot de passe et sans automatisation de compte. Les liens affichés renvoient vers la source d'origine pour vérification et candidature. Si aucune offre n'apparaît, cela signifie que les sources connectées n'ont pas trouvé d'annonce suffisamment pertinente pour ce CV."
-    };
-  }
-
-  function scoreOpportunity(cvText, offerText) {
-    var job = analyzeJob(offerText);
-    var cv = analyzeCv(job, cvText);
-    return {
-      title: job.title,
-      sector: job.sector,
-      score: cv.score,
-      matchedKeywords: cv.matchedKeywords,
-      missingKeywords: cv.missingKeywords
+        "Le radar recherche des offres réelles auprès des sources publiques connectées (Remotive, Arbeitnow), sans connexion à LinkedIn, sans mot de passe et sans automatisation de compte. Seuls des mots-clés génériques dérivés de ton profil (domaine, compétences, localisation) sont envoyés à ces services pour la recherche, jamais le texte complet du CV. Les liens affichés renvoient vers la source d'origine pour vérification et candidature. Si aucune offre n'apparaît, cela signifie que les sources connectées n'ont pas trouvé d'annonce suffisamment pertinente pour ce CV."
     };
   }
 
@@ -1212,7 +1200,6 @@
     scoreSearchOffer: scoreSearchOffer,
     offerMatchesSearchCriteria: offerMatchesSearchCriteria,
     analyzeStandaloneCv: analyzeStandaloneCv,
-    scoreOpportunity: scoreOpportunity,
     OPPORTUNITY_TYPES: OPPORTUNITY_TYPES,
     EXPERIENCE_LEVELS: EXPERIENCE_LEVELS
   };

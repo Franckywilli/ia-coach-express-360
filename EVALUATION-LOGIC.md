@@ -79,17 +79,14 @@ Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de 
 
 Le positionnement produit du Radar est une recherche web d'offres à partir de sources publiques ou autorisées. Il ne doit pas se connecter à LinkedIn, ne doit demander aucun mot de passe et ne doit pas automatiser un compte utilisateur.
 
-État actuel du code : `buildOpportunityRadar()` analyse le CV et prépare le profil de recherche, dont la localisation et la langue d'offres demandées. La collecte réelle est déclenchée côté navigateur dans `app.js` via des sources publiques connectées (Remotive et Arbeitnow), puis les résultats sont dédupliqués, scorés et filtrés avant affichage. `offerMatchesSearchCriteria()` bloque les offres qui ne correspondent pas à la zone renseignée ou à la langue sélectionnée.
+État actuel du code : `buildOpportunityRadar()` analyse le CV et prépare le profil de recherche, dont la localisation et la langue d'offres demandées. La collecte réelle est déclenchée côté navigateur dans `app.js` via des sources publiques connectées (Remotive et Arbeitnow), puis les résultats sont dédupliqués, scorés et filtrés avant affichage. `offerMatchesSearchCriteria()` bloque les offres qui ne correspondent pas à la zone renseignée ou à la langue sélectionnée. Seuls des mots-clés génériques dérivés du profil (domaine, compétences, localisation) sont envoyés à Remotive comme terme de recherche ; Arbeitnow est interrogé sans aucun paramètre lié au candidat. Le texte complet du CV ne quitte jamais le navigateur.
 
-Comportement cible à construire :
+Déjà construit : récupération de titre/organisation/lieu/date/type/lien par source (`normalizeRemotiveJob`, `normalizeArbeitnowJob`), dédoublonnage (`dedupeOffers`), filtrage strict localisation/langue (`offerMatchesSearchCriteria`), scoring combinant pertinence, fraîcheur et fiabilité perçue de la source (`scoreSearchOffer`), retour systématique vers la source d'origine (lien `target="_blank"` vers l'annonce réelle).
+
+Comportement cible restant à construire :
 
 - ajouter davantage de sources publiques ou autorisées, notamment locales/régionales ;
-- récupérer titre, organisation, lieu, date, type de contrat et lien source ;
-- dédupliquer les annonces ;
-- respecter strictement la localisation et la langue demandées par l'utilisateur ;
-- vérifier activement que les liens répondent encore ;
-- classer les résultats par fraîcheur, pertinence et fiabilité perçue de la source ;
-- renvoyer l'utilisateur vers la source d'origine pour vérifier l'offre et candidater.
+- vérifier activement que les liens répondent encore avant affichage (aucune requête de contrôle n'est faite aujourd'hui sur l'URL retournée).
 
 ### 3. La lettre de motivation
 
@@ -128,7 +125,7 @@ Fonction : `analyzeLinkedIn(job, cv, linkedInText)`.
 ## Ce qui reste à construire
 
 - distinction critères obligatoires / critères souhaités dans l'offre ;
-- moteur réel de recherche web d'offres avec sources autorisées, vérification de liens et score de fiabilité ;
+- vérification active des liens d'offres (contrôle que l'URL répond encore avant affichage) et sources locales/régionales supplémentaires (le moteur de recherche lui-même, avec Remotive/Arbeitnow, dédoublonnage et scoring, est déjà implémenté — voir section "2 quater" ci-dessus) ;
 - contrôle de cohérence globale offre-CV-lettre-LinkedIn en une seule passe (dates, titres de poste, contradictions) ;
 - détection de mots-clés avec limite de mot plutôt que recherche de sous-chaîne (voir README, section "Prochaines améliorations").
 
