@@ -769,6 +769,12 @@
   }
 
   function renderCvAnalysisReport(analysis) {
+    var researchChecks = (analysis.researchCriteria || []).map(function (item) {
+      return {
+        passed: item.score >= 60,
+        label: item.label + " : " + item.score + "/100 · poids " + item.weight + "%"
+      };
+    });
     cvAnalysisReport.innerHTML =
       '<div class="report-hero ' +
       scoreClass(analysis.score) +
@@ -801,6 +807,9 @@
       "</div>" +
       '<div class="cv-analysis-block"><h3>Rubriques et lisibilité</h3>' +
       checkList(analysis.sections.concat(analysis.ats.checks)) +
+      "</div>" +
+      '<div class="cv-analysis-block"><h3>Référentiel de recherche pondéré</h3>' +
+      checkList(researchChecks) +
       "</div>" +
       '<div class="cv-analysis-block"><h3>Critères issus du programme CV</h3>' +
       checkList(analysis.programChecks || []) +

@@ -135,6 +135,11 @@ test("analyzes a standalone cv without requiring a job offer", () => {
   assert.ok(analysis.score >= 0 && analysis.score <= 100);
   assert.ok(analysis.sections.length > 0);
   assert.ok(analysis.programChecks.length > 0);
+  assert.equal(
+    analysis.researchCriteria.reduce((total, criterion) => total + criterion.weight, 0),
+    100
+  );
+  assert.ok(analysis.researchCriteria.some((criterion) => /Parseabilité ATS/i.test(criterion.label)));
   assert.ok(analysis.sections.some((section) => section.passed));
   assert.ok(analysis.programChecks.some((section) => /coordonnées utiles/i.test(section.label)));
   assert.ok(analysis.ats.score > 0);
@@ -151,7 +156,9 @@ test("standalone cv analysis flags sensitive personal information", () => {
       "Nationalité : Burkinabè. Situation matrimoniale : célibataire."
   );
   const privacyCheck = analysis.programChecks.find((check) => /coordonnées utiles/i.test(check.label));
+  const complianceCriterion = analysis.researchCriteria.find((criterion) => /hygiène des données/i.test(criterion.label));
   assert.equal(privacyCheck.passed, false);
+  assert.ok(complianceCriterion.score < 100);
   assert.ok(analysis.recommendations.some((tip) => /informations personnelles/i.test(tip)));
 });
 

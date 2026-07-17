@@ -803,6 +803,45 @@
       /(depuis|ans|club|association|pratique|competition|benevole|organisation|lecture|sport)/.test(normalized);
   }
 
+  function cvHasProfessionalLink(cvText) {
+    return /https?:\/\/|www\.|linkedin|github|behance|portfolio|kaggle|gitlab|site personnel/.test(normalize(cvText));
+  }
+
+  function cvHasProjectsOrCertifications(cvText) {
+    return /projet|projets|portfolio|certification|certificat|publication|memoire|these|github|behance|kaggle/.test(normalize(cvText));
+  }
+
+  function cvDateSignalCount(cvText) {
+    var matches = normalize(cvText).match(/\b(19|20)\d{2}\b|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|present|aujourd hui/g) || [];
+    return unique(matches).length;
+  }
+
+  function averageScore(scores) {
+    if (!scores.length) return 0;
+    return Math.round(scores.reduce(function (sum, score) {
+      return sum + score;
+    }, 0) / scores.length);
+  }
+
+  function researchCriterion(label, weight, score, detail) {
+    return {
+      label: label,
+      weight: weight,
+      score: Math.max(0, Math.min(100, Math.round(score))),
+      detail: detail || ""
+    };
+  }
+
+  function weightedCriteriaScore(criteria) {
+    var totalWeight = criteria.reduce(function (sum, item) {
+      return sum + item.weight;
+    }, 0);
+    if (!totalWeight) return 0;
+    return Math.round(criteria.reduce(function (sum, item) {
+      return sum + (item.score * item.weight);
+    }, 0) / totalWeight);
+  }
+
   function cvStructureChecks(cvText) {
     var normalized = normalize(cvText);
     var raw = String(cvText || "");
@@ -883,6 +922,57 @@
     ];
   }
 
+  function cvResearchCriteria(cvText, profile, sections, programChecks, ats, wordCount) {
+    var contactVisible = sections[0] && sections[0].passed;
+    var profileVisible = sections[1] && sections[1].passed;
+    var experienceVisible = sections[2] && sections[2].passed;
+    var educationVisible = sections[3] && sections[3].passed;
+    var skillsVisible = sections[4] && sections[4].passed;
+    var targetVisible = programChecks[0] && programChecks[0].passed;
+    var complianceClean = programChecks[1] && programChecks[1].passed;
+    var datesVisible = programChecks[2] && programChecks[2].passed;
+    var actionProof = cvHasActionProof(cvText);
+    var quantifiedProof = cvHasQuantifiedProof(cvText);
+    var professionalLink = cvHasProfessionalLink(cvText);
+    var proofSection = cvHasProjectsOrCertifications(cvText);
+    var languageLevels = cvHasLanguageLevels(cvText);
+    var concise = wordCount >= 120 && wordCount <= 850;
+    var dateSignals = cvDateSignalCount(cvText);
+
+    var impactScore = quantifiedProof && actionProof ? 100 : quantifiedProof ? 78 : actionProof ? 55 : 25;
+    var skillsScore = Math.min(100, (profile.skills.length * 14) + (profile.domains.length * 10) + (languageLevels ? 12 : 0) + (skillsVisible ? 18 : 0));
+    var chronologyScore = averageScore([
+      experienceVisible ? 75 : 25,
+      datesVisible ? 85 : 30,
+      dateSignals >= 3 ? 100 : dateSignals >= 1 ? 65 : 25
+    ]);
+    var credibilityScore = Math.min(100, (professionalLink ? 45 : 0) + (proofSection ? 35 : 0) + (quantifiedProof ? 20 : 0));
+    var platformScore = professionalLink ? 90 : proofSection ? 65 : 45;
+    var readabilityScore = averageScore([
+      contactVisible ? 85 : 25,
+      profileVisible ? 80 : 35,
+      experienceVisible ? 90 : 30,
+      educationVisible ? 80 : 45,
+      skillsVisible ? 85 : 35,
+      concise ? 85 : 45
+    ]);
+    var targetScore = Math.min(100, (targetVisible ? 45 : 0) + (profile.domain ? 25 : 0) + (profileVisible ? 15 : 0) + (profile.keywords.length >= 5 ? 15 : 0));
+    var personalizationScore = targetVisible && profileVisible ? 78 : targetVisible ? 62 : 35;
+
+    return [
+      researchCriterion("Pertinence rôle / secteur", 22, targetScore, "Titre, accroche, domaine détecté et mots-clés métier visibles."),
+      researchCriterion("Parseabilité ATS", 15, ats.score, "Texte exploitable, sections standards et absence de signaux de mise en page difficile."),
+      researchCriterion("Réalisations quantifiées", 14, impactScore, "Verbes d'action et preuves chiffrées ou résultats observables."),
+      researchCriterion("Structure et lisibilité", 10, readabilityScore, "Contact, profil, expériences, formation, compétences et longueur raisonnable."),
+      researchCriterion("Compétences et taxonomies", 10, skillsScore, "Compétences, outils, domaines et langues normalisables."),
+      researchCriterion("Chronologie et cohérence", 9, chronologyScore, "Expériences datées, périodes lisibles et progression compréhensible."),
+      researchCriterion("Personnalisation par offre", 8, personalizationScore, "Ciblage explicite du document. Sans offre précise, ce critère reste partiel."),
+      researchCriterion("Crédibilité et preuves", 5, credibilityScore, "Liens professionnels, projets, certifications ou preuves externes."),
+      researchCriterion("Cohérence multi-plateforme", 4, platformScore, "Présence de liens permettant de comparer CV, LinkedIn, portfolio ou projets."),
+      researchCriterion("Conformité et hygiène des données", 3, complianceClean ? 100 : 35, "Minimisation des données personnelles et absence d'informations sensibles inutiles.")
+    ];
+  }
+
   function analyzeStandaloneCv(cvText) {
     cvText = String(cvText || "").trim();
     var profile = inferRadarProfileFromCv(cvText);
@@ -892,6 +982,7 @@
     var lengthScore = lengthScoreForCv(wordCount);
     var programChecks = cvProgramChecks(cvText, profile, wordCount);
     var allChecks = sections.concat(programChecks);
+    var researchCriteria = cvResearchCriteria(cvText, profile, sections, programChecks, ats, wordCount);
     var structureScore = scoreFromRatio(
       allChecks.filter(function (section) {
         return section.passed;
@@ -899,7 +990,7 @@
       allChecks.length
     );
     var signalScore = Math.min(100, (profile.skills.length * 10) + (profile.keywords.length * 5) + (profile.domains.length * 8));
-    var score = Math.round(structureScore * 0.42 + ats.score * 0.28 + lengthScore * 0.18 + signalScore * 0.12);
+    var score = weightedCriteriaScore(researchCriteria);
     var recommendations = [];
 
     allChecks.forEach(function (section) {
@@ -935,6 +1026,7 @@
       signalScore: signalScore,
       sections: sections,
       programChecks: programChecks,
+      researchCriteria: researchCriteria,
       ats: ats,
       domains: profile.domains,
       suggestedDomain: profile.domain,

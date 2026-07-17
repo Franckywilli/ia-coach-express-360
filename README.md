@@ -46,6 +46,7 @@ Le module **Analyse du CV** accepte un CV importé en PDF, DOCX, TXT/Markdown ou
 Cette analyse CV seul ne mesure pas la correspondance avec une offre précise. Elle vérifie plutôt :
 
 - la présence des rubriques clés (contact, profil, expériences, formation, compétences) ;
+- un référentiel pondéré inspiré du rapport de recherche : ciblage, parseabilité ATS, preuves d'impact, compétences, chronologie, crédibilité et hygiène des données ;
 - la lisibilité ATS pédagogique ;
 - les critères issus du programme vidéo CV : titre ciblé, coordonnées utiles, expériences datées, verbes d'action, preuves chiffrées, langues avec niveau et centres d'intérêt contextualisés ;
 - la longueur du CV ;
@@ -87,7 +88,7 @@ Règle produit : l'IA ne doit jamais inventer une compétence, une expérience, 
 
 Le détail complet, avec la correspondance fonction par fonction dans `analysis-core.js` et les limites connues, est dans [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md).
 
-Les enseignements extraits du module vidéo **1- LE CV** sont synthétisés dans [CV-VIDEO-LEARNINGS.md](./CV-VIDEO-LEARNINGS.md).
+Les enseignements extraits du module vidéo **1- LE CV** sont synthétisés dans [CV-VIDEO-LEARNINGS.md](./CV-VIDEO-LEARNINGS.md). Le référentiel issu du rapport de recherche est dans [CV-ANALYSIS-RESEARCH.md](./CV-ANALYSIS-RESEARCH.md).
 
 ## Lancer en local
 
