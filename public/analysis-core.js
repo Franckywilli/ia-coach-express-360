@@ -257,26 +257,40 @@
         "Remplacer les phrases generales par 2 preuves concretes.",
         job.sector.id === "ong" ? "Montrer la comprehension de la mission sociale ou terrain." : "",
         job.sector.id === "public" ? "Garder un style formel et verifier les pieces demandees." : "",
-        job.sector.id === "private" ? "Mettre en avant les resultats et l'impact mesurable." : ""
+        job.sector.id === "private" ? "Mettre en avant les resultats et l'impact mesurable." : "",
+        job.sector.id === "remote" ? "Mettre en avant l'autonomie, l'anglais et l'experience multiculturelle ou a distance." : ""
       ].filter(Boolean)
     };
   }
 
   function analyzeLinkedIn(job, cv, linkedInText) {
     var keywordMatch = overlap(job.keywords.slice(0, 12), linkedInText);
+    var cvSkills = unique((cv.matchedTechnicalSkills || []).concat(cv.matchedSoftSkills || []));
+    var cvMatch = overlap(cvSkills, linkedInText);
     var hasHeadline = words(linkedInText).length > 8;
     var hasAbout = String(linkedInText || "").length > 180;
-    var score = scoreFromRatio(keywordMatch.matched.length + (hasHeadline ? 2 : 0) + (hasAbout ? 2 : 0), 16);
+    var totalSignals = 16 + cvSkills.length;
+    var score = scoreFromRatio(
+      keywordMatch.matched.length + cvMatch.matched.length + (hasHeadline ? 2 : 0) + (hasAbout ? 2 : 0),
+      totalSignals
+    );
     return {
       score: Math.min(100, score),
       matchedKeywords: keywordMatch.matched,
       missingKeywords: keywordMatch.missing.slice(0, 8),
+      cvSkillsAligned: cvMatch.matched,
+      cvSkillsMissing: cvMatch.missing.slice(0, 6),
       recommendations: [
         "Aligner le titre LinkedIn avec le poste vise.",
         "Ajouter 4 a 6 mots-cles de l'offre dans la section Infos si cela reste vrai.",
         "Mettre a jour les experiences les plus proches du poste.",
-        "Publier un court post lie au secteur vise pour renforcer la visibilite."
-      ]
+        "Publier un court post lie au secteur vise pour renforcer la visibilite.",
+        cvMatch.missing.length
+          ? "Reprendre sur LinkedIn les competences deja visibles sur le CV (" +
+            cvMatch.missing.slice(0, 3).join(", ") +
+            ") si elles sont toujours vraies."
+          : ""
+      ].filter(Boolean)
     };
   }
 
@@ -373,6 +387,7 @@
       "## Analyse LinkedIn",
       "- Score: " + report.linkedIn.score + "/100",
       "- Mots-cles a considerer: " + (report.linkedIn.missingKeywords.join(", ") || "aucun"),
+      "- Competences du CV a reprendre sur LinkedIn: " + (report.linkedIn.cvSkillsMissing.join(", ") || "aucune"),
       "",
       "## Actions prioritaires",
       list(report.priorityActions),

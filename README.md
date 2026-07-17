@@ -24,6 +24,22 @@ Transformer une offre d'emploi en candidature ciblee, coherente et prete a ameli
 
 Ce prototype ne remplace pas un coach humain et ne doit jamais inventer une competence, une experience, un diplome ou un resultat. Il aide seulement le candidat a mieux presenter les elements reels de son parcours.
 
+## Logique d'evaluation
+
+Point central: l'application ne dit jamais "ce CV est bon" de facon generale, elle dit "ce CV est adapte ou non a cette offre precise". Chaque score (CV, lettre, LinkedIn) est calcule par rapport a l'offre analysee, jamais dans l'absolu.
+
+L'evaluation croise cinq elements:
+
+1. l'offre d'emploi (missions, competences, mots-cles, secteur);
+2. le CV (competences visibles, structure, compatibilite ATS pedagogique);
+3. la lettre de motivation (personnalisation, lien avec l'offre, absence de phrases generiques, ton sectoriel);
+4. LinkedIn (coherence avec l'offre **et** avec le CV);
+5. des standards generaux de clarte, lisibilite et coherence.
+
+Regle produit: l'IA ne doit jamais inventer une competence, une experience, un diplome ou un resultat, et chaque recommandation doit toujours etre expliquee (jamais un score seul sans detail).
+
+Le detail complet, avec la correspondance fonction par fonction dans `analysis-core.js` et les limites connues, est dans [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md).
+
 ## Lancer en local
 
 ```bash
@@ -81,7 +97,9 @@ docs/
 - permettre l'export PDF;
 - ajouter authentification et paiement;
 - creer un espace membre Carriere Express 360;
-- affiner la detection de mots-cles avec une limite de mot (le matching actuel est une recherche de sous-chaine et peut produire de faux positifs sur des termes courts).
+- affiner la detection de mots-cles avec une limite de mot (le matching actuel est une recherche de sous-chaine et peut produire de faux positifs sur des termes courts);
+- distinguer les criteres obligatoires des criteres souhaites dans l'offre (voir [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md));
+- ajouter un controle de coherence globale offre-CV-lettre-LinkedIn en une seule passe (voir [EVALUATION-LOGIC.md](./EVALUATION-LOGIC.md)).
 
 ## Licence
 

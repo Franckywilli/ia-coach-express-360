@@ -133,7 +133,8 @@
       ]) +
       metricCard("LinkedIn", report.linkedIn.score, [
         "Mots-cles presents: " + (report.linkedIn.matchedKeywords.slice(0, 5).join(", ") || "aucun"),
-        "A renforcer: " + (report.linkedIn.missingKeywords.slice(0, 5).join(", ") || "aucun")
+        "A renforcer: " + (report.linkedIn.missingKeywords.slice(0, 5).join(", ") || "aucun"),
+        "Competences du CV a reprendre: " + (report.linkedIn.cvSkillsMissing.slice(0, 4).join(", ") || "aucune")
       ]) +
       metricCard("ATS pedagogique", report.cv.ats.score, [report.cv.ats.note]) +
       "</div>" +
