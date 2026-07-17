@@ -161,6 +161,18 @@
     throw new Error("Format non pris en charge. Utilise PDF, DOCX, TXT ou colle le texte manuellement.");
   }
 
+  function assessCvText(text) {
+    return window.CareerCoach360.assessCvDocument(text);
+  }
+
+  function ensureCvTextLooksLikeCv(text) {
+    var assessment = assessCvText(text);
+    if (!assessment.isLikelyCv) {
+      throw new Error(assessment.message);
+    }
+    return assessment;
+  }
+
   function importFileIntoField(input) {
     var target = input.getAttribute("data-file-field");
     var file = input.files && input.files[0];
@@ -174,6 +186,9 @@
       .then(function (text) {
         if (text.length < 30) {
           throw new Error("Le texte extrait est trop court. Le fichier est peut-être scanné en image ou mal exporté.");
+        }
+        if (target === "cv") {
+          ensureCvTextLooksLikeCv(text);
         }
         field(target).value = text;
         setFileStatus(target, "Texte extrait : " + text.length + " caractères depuis " + file.name + ".", "ok");
@@ -331,6 +346,10 @@
     if (input.cv.length < 80) {
       return "Le CV est trop court pour une analyse utile.";
     }
+    var cvAssessment = assessCvText(input.cv);
+    if (!cvAssessment.isLikelyCv) {
+      return cvAssessment.message;
+    }
     return "";
   }
 
@@ -425,6 +444,9 @@
     if (!input.domain && input.cvText.length < 80) {
       return "Ajoute un domaine/métier ou importe ton CV dans le Radar.";
     }
+    if (input.cvText.length >= 80 && !assessCvText(input.cvText).isLikelyCv) {
+      return assessCvText(input.cvText).message;
+    }
     return "";
   }
 
@@ -447,6 +469,7 @@
         if (text.length < 30) {
           throw new Error("Le texte extrait est trop court. Le fichier est peut-être scanné en image ou mal exporté.");
         }
+        ensureCvTextLooksLikeCv(text);
         radarField("cvText").value = text;
         setRadarCvStatus("CV extrait : " + text.length + " caractères depuis " + file.name + ".", "ok");
         radarStatus.textContent = "CV Radar importé. Tu peux rechercher les offres.";
@@ -758,6 +781,7 @@
         if (text.length < 30) {
           throw new Error("Le texte extrait est trop court. Le CV est peut-être scanné en image ou mal exporté.");
         }
+        ensureCvTextLooksLikeCv(text);
         cvAnalysisText.value = text;
         setCvAnalysisFileStatus("CV extrait : " + text.length + " caractères depuis " + file.name + ".", "ok");
         setCvAnalysisStatus("CV prêt pour l'analyse.", "ok");
@@ -768,7 +792,35 @@
       });
   }
 
+  function renderCvRejectedReport(assessment, wordCount) {
+    var negatives = assessment.negativeSignals && assessment.negativeSignals.length
+      ? assessment.negativeSignals
+      : ["Rubriques CV insuffisantes ou document trop éloigné d'un parcours candidat."];
+    cvAnalysisReport.innerHTML =
+      '<div class="cv-analysis-block warning"><h3>Document non reconnu comme CV</h3><p>' +
+      escapeHtml(assessment.message) +
+      '</p><p class="muted">Mots extraits : ' +
+      wordCount +
+      " · confiance CV : " +
+      assessment.confidence +
+      "/100</p></div>" +
+      '<div class="cv-analysis-block"><h3>Pourquoi l\'analyse est bloquée</h3>' +
+      list(negatives) +
+      "</div>" +
+      '<div class="cv-analysis-block"><h3>À importer à la place</h3>' +
+      list([
+        "Un CV réel en PDF texte, DOCX ou TXT.",
+        "Un document avec contact, profil, expériences, formation et compétences.",
+        "Si le CV est scanné, convertir le fichier en PDF texte ou coller manuellement le contenu."
+      ]) +
+      "</div>";
+  }
+
   function renderCvAnalysisReport(analysis) {
+    if (analysis.isLikelyCv === false) {
+      renderCvRejectedReport(analysis.documentAssessment, analysis.wordCount);
+      return;
+    }
     var researchChecks = (analysis.researchCriteria || []).map(function (item) {
       return {
         passed: item.score >= 60,
@@ -829,6 +881,12 @@
     var text = (cvAnalysisText && cvAnalysisText.value.trim()) || "";
     if (text.length < 80) {
       setCvAnalysisStatus("Importe ou colle un CV plus complet avant l'analyse.", "bad");
+      return;
+    }
+    var assessment = assessCvText(text);
+    if (!assessment.isLikelyCv) {
+      renderCvRejectedReport(assessment, text.split(/\s+/).filter(Boolean).length);
+      setCvAnalysisStatus("Analyse bloquée : le document importé ne ressemble pas à un CV.", "bad");
       return;
     }
     var analysis = window.CareerCoach360.analyzeStandaloneCv(text);

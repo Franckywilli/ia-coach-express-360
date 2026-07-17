@@ -14,13 +14,14 @@ Conséquence directe dans le code : `analyzeCv`, `analyzeLetter` et `analyzeLink
 
 ### 0. Source des documents
 
-L'utilisateur peut coller du texte ou importer un fichier PDF, DOCX, TXT ou Markdown. L'application extrait d'abord le texte du fichier, l'insère dans le champ correspondant, puis lance l'analyse sur ce texte extrait.
+L'utilisateur peut coller du texte ou importer un fichier. Les documents généraux (offre, lettre, LinkedIn) peuvent venir de PDF, DOCX, TXT ou Markdown. Les champs CV privilégient PDF, DOCX ou TXT, puis appliquent un contrôle `assessCvDocument()` avant de lancer l'analyse.
 
 Limites actuelles :
 
 - les anciens fichiers `.doc` ne sont pas lus directement ;
 - les PDF scannés comme des images nécessiteront une future couche OCR ;
 - si l'extraction produit trop peu de texte, l'application demande de convertir le document ou de coller le contenu manuellement.
+- si un document importé comme CV ressemble plutôt à un rapport, une note de recherche, un support de formation ou un Markdown long, l'analyse CV est bloquée pour éviter un score trompeur.
 
 ### 1. L'offre d'emploi
 
@@ -45,9 +46,11 @@ Le score CV (`cv.score`) pondère l'alignement avec l'offre (70 %) et le score A
 
 ### 2 bis. Analyse du CV seul
 
-Fonction : `analyzeStandaloneCv(cvText)`.
+Fonctions : `assessCvDocument(cvText)` puis `analyzeStandaloneCv(cvText)`.
 
-Quand l'utilisateur importe seulement un CV, le module Analyse du CV extrait le texte du fichier puis vérifie :
+Quand l'utilisateur importe seulement un CV, le module Analyse du CV extrait le texte du fichier puis vérifie d'abord que le document ressemble vraiment à un CV : coordonnées ou lien professionnel, profil/objectif, expériences, formation, compétences, dates ou périodes. Les signaux contraires (rapport, synthèse de recherche, sources, méthodologie, nombreuses tables Markdown, document trop long) bloquent l'analyse.
+
+Si le document passe ce garde-fou, le moteur vérifie ensuite :
 
 - les rubriques structurantes via `cvStructureChecks()` : contact, profil/résumé, expériences, formation, compétences ;
 - la lisibilité ATS pédagogique via `atsChecks(cvText, [])`, sans critère de mots-clés d'offre puisqu'aucune offre n'est fournie ;

@@ -11,7 +11,7 @@ Transformer une offre d'emploi en candidature ciblée, cohérente et prête à a
 ## Ce que fait le prototype
 
 - analyse le texte d'une offre d'emploi ;
-- importe une offre, un CV, une lettre ou un profil LinkedIn depuis PDF, DOCX, TXT ou Markdown ;
+- importe une offre, une lettre ou un profil LinkedIn depuis PDF, DOCX, TXT ou Markdown, et un CV depuis PDF, DOCX ou TXT ;
 - détecte les mots-clés et le secteur probable ;
 - analyse un CV seul pour vérifier sa structure, sa lisibilité ATS pédagogique et les signaux visibles ;
 - compare le CV avec l'offre ;
@@ -35,13 +35,17 @@ Chaque zone d'analyse accepte maintenant un fichier ou une saisie manuelle :
 - DOCX récent ;
 - TXT ou Markdown.
 
+Pour les champs qui attendent un CV, Markdown n'est plus proposé dans l'interface : le moteur accepte surtout PDF, DOCX ou TXT, puis vérifie que le document ressemble vraiment à un CV avant de lancer le score.
+
 Les fichiers sont lus dans le navigateur, puis le texte extrait est placé dans le champ correspondant avant l'analyse. Les anciens fichiers `.doc` ne sont pas encore supportés : il faut les enregistrer en `.docx` ou en PDF. Les PDF scannés comme des images peuvent produire un texte vide ou incomplet, car l'OCR n'est pas encore intégré.
 
 Les lecteurs PDF/DOCX sont chargés côté navigateur via CDN dans cette version statique du prototype.
 
 ## Analyse du CV
 
-Le module **Analyse du CV** accepte un CV importé en PDF, DOCX, TXT/Markdown ou collé manuellement. Le navigateur extrait d'abord le texte du document, puis le moteur analyse uniquement ce texte.
+Le module **Analyse du CV** accepte un CV importé en PDF, DOCX, TXT ou collé manuellement. Le navigateur extrait d'abord le texte du document, puis le moteur vérifie que le contenu ressemble réellement à un CV avant d'analyser ce texte.
+
+Si le fichier ressemble plutôt à un rapport, une note de recherche, un support de formation ou un document Markdown long, l'analyse est bloquée pour éviter un score trompeur.
 
 Cette analyse CV seul ne mesure pas la correspondance avec une offre précise. Elle vérifie plutôt :
 

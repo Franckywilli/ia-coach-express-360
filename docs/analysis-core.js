@@ -816,6 +816,68 @@
     return unique(matches).length;
   }
 
+  function assessCvDocument(cvText) {
+    var raw = String(cvText || "");
+    var normalized = normalize(raw);
+    var wordCount = rawWordCount(raw);
+    var positiveSignals = [];
+    var negativeSignals = [];
+    var headingCount = (raw.match(/^#{1,6}\s+/gm) || []).length;
+    var tableRowCount = (raw.match(/^\s*\|.*\|\s*$/gm) || []).length;
+    var citationCount = (raw.match(/turn\d+|search\d+|view\d+|cite|source\s*:/gi) || []).length;
+    var codeFenceCount = (raw.match(/```/g) || []).length;
+
+    if (/@|(\+?\d[\d\s().-]{7,})|linkedin|telephone|tel|mail|email/.test(raw) || /telephone|linkedin/.test(normalized)) {
+      positiveSignals.push("coordonnées visibles");
+    }
+    if (/profil professionnel|resume|summary|objectif professionnel|presentation|a propos|titre professionnel/.test(normalized)) {
+      positiveSignals.push("profil ou objectif professionnel");
+    }
+    if (/experience|experiences|stage|stages|mission|missions|emploi|poste|parcours professionnel/.test(normalized)) {
+      positiveSignals.push("expériences, stages ou missions");
+    }
+    if (/formation|diplome|diplomes|licence|master|baccalaureat|universite|ecole|certificat/.test(normalized)) {
+      positiveSignals.push("formation ou diplômes");
+    }
+    if (/competence|competences|skills|outils|logiciels|langue|langues/.test(normalized)) {
+      positiveSignals.push("compétences, outils ou langues");
+    }
+    if (cvDateSignalCount(raw) >= 1) {
+      positiveSignals.push("dates ou périodes");
+    }
+
+    if (/rapport|synthese|synthese de recherche|deep research|etude|benchmark|referentiel|livrable|note produit|architecture|roadmap/.test(normalized)) {
+      negativeSignals.push("vocabulaire de rapport ou de document de recherche");
+    }
+    if (/bibliographie|sources officielles|references|methodologie|corpus|etat de l art|pipeline|api|standard de donnees/.test(normalized)) {
+      negativeSignals.push("sources, méthode ou architecture plutôt que parcours candidat");
+    }
+    if (headingCount >= 5 || tableRowCount >= 4 || citationCount >= 2 || codeFenceCount >= 2) {
+      negativeSignals.push("structure typique d'un rapport Markdown long");
+    }
+    if (wordCount > 1200) {
+      negativeSignals.push("document beaucoup trop long pour un CV exploitable");
+    }
+
+    var strongCvSignals = positiveSignals.filter(function (signal) {
+      return /coordonnees|experiences|formation|competences/.test(normalize(signal));
+    }).length;
+    var positiveScore = (strongCvSignals * 2) + (positiveSignals.length - strongCvSignals);
+    var negativeScore = negativeSignals.length * 3;
+    var isLikelyCv = positiveScore >= 6 && !(negativeScore >= 6 && strongCvSignals < 4);
+    var confidence = Math.max(0, Math.min(100, 45 + (positiveScore * 9) - (negativeScore * 8)));
+
+    return {
+      isLikelyCv: isLikelyCv,
+      confidence: isLikelyCv ? confidence : Math.min(confidence, 55),
+      positiveSignals: positiveSignals,
+      negativeSignals: negativeSignals,
+      message: isLikelyCv
+        ? "Document compatible avec une analyse CV."
+        : "Ce document ne ressemble pas assez à un CV. Importe un CV réel avec contact, profil, expériences, formation et compétences, plutôt qu'un rapport, une note ou un document de recherche."
+    };
+  }
+
   function averageScore(scores) {
     if (!scores.length) return 0;
     return Math.round(scores.reduce(function (sum, score) {
@@ -975,10 +1037,38 @@
 
   function analyzeStandaloneCv(cvText) {
     cvText = String(cvText || "").trim();
+    var documentAssessment = assessCvDocument(cvText);
+    var wordCount = rawWordCount(cvText);
+    if (!documentAssessment.isLikelyCv) {
+      return {
+        isLikelyCv: false,
+        documentAssessment: documentAssessment,
+        score: 0,
+        verdict: "Document non reconnu comme CV",
+        wordCount: wordCount,
+        lengthScore: 0,
+        structureScore: 0,
+        signalScore: 0,
+        sections: cvStructureChecks(cvText),
+        programChecks: [],
+        researchCriteria: [],
+        ats: atsChecks(cvText, []),
+        domains: [],
+        suggestedDomain: "",
+        sector: { id: "general", label: "Généraliste", score: 0 },
+        skills: [],
+        keywords: [],
+        recommendations: [
+          "Importer un vrai CV, idéalement en PDF texte ou DOCX, avec contact, profil, expériences, formation et compétences.",
+          "Ne pas utiliser un rapport de recherche, une note de cadrage ou un document de formation dans le module Analyse du CV.",
+          "Si le CV est scanné comme une image, le convertir en PDF texte ou coller manuellement son contenu."
+        ],
+        note: "L'analyse CV a été bloquée pour éviter un score trompeur sur un document qui ne ressemble pas à un CV."
+      };
+    }
     var profile = inferRadarProfileFromCv(cvText);
     var sections = cvStructureChecks(cvText);
     var ats = atsChecks(cvText, []);
-    var wordCount = rawWordCount(cvText);
     var lengthScore = lengthScoreForCv(wordCount);
     var programChecks = cvProgramChecks(cvText, profile, wordCount);
     var allChecks = sections.concat(programChecks);
@@ -1018,6 +1108,8 @@
     }
 
     return {
+      isLikelyCv: true,
+      documentAssessment: documentAssessment,
       score: Math.max(0, Math.min(100, score)),
       verdict: score >= 78 ? "CV solide et lisible" : score >= 58 ? "CV exploitable, à renforcer" : "CV à restructurer en priorité",
       wordCount: wordCount,
@@ -1114,6 +1206,7 @@
     analyzeJob: analyzeJob,
     analyzeApplication: analyzeApplication,
     toMarkdown: toMarkdown,
+    assessCvDocument: assessCvDocument,
     buildOpportunityRadar: buildOpportunityRadar,
     buildOfferSearchQueries: buildOfferSearchQueries,
     scoreSearchOffer: scoreSearchOffer,

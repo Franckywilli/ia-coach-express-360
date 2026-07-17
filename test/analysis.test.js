@@ -11,6 +11,7 @@ const {
   buildOfferSearchQueries,
   scoreSearchOffer,
   offerMatchesSearchCriteria,
+  assessCvDocument,
   analyzeStandaloneCv,
   scoreOpportunity
 } = require("../public/analysis-core");
@@ -146,6 +147,49 @@ test("analyzes a standalone cv without requiring a job offer", () => {
   assert.ok(analysis.skills.length > 0 || analysis.keywords.length > 0);
   assert.ok(analysis.recommendations.length > 0);
   assert.match(analysis.note, /offre précise/);
+});
+
+test("rejects a research markdown report as a standalone cv", () => {
+  const reportText = [
+    "# Synthèse de recherche CV",
+    "Un excellent CV aujourd'hui n'est pas seulement un document de candidature.",
+    "## Sources officielles",
+    "France Travail, Europass et plusieurs rapports convergent sur quatre invariants.",
+    "## Pondération proposée",
+    "| Critère | Poids | Source |",
+    "|---|---:|---|",
+    "| Parseabilité ATS | 15 | turn12search0 |",
+    "## Architecture recommandée",
+    "Le pipeline doit combiner API, OCR, benchmark et validation produit.",
+    "## Roadmap",
+    "Ajouter une analyse visuelle, des taxonomies et une couche de conformité."
+  ].join("\n\n");
+
+  const assessment = assessCvDocument(reportText);
+  const analysis = analyzeStandaloneCv(reportText);
+  assert.equal(assessment.isLikelyCv, false);
+  assert.equal(analysis.isLikelyCv, false);
+  assert.equal(analysis.score, 0);
+  assert.match(analysis.verdict, /Document non reconnu/);
+});
+
+test("accepts a markdown-like document when it contains real cv sections", () => {
+  const cvText = [
+    "# Raissa B.",
+    "Email : raissa@example.com · Téléphone : +226 70 00 00 00 · LinkedIn : linkedin.com/in/raissa",
+    "## Profil professionnel",
+    "Assistante administrative orientée relation client et gestion de dossiers.",
+    "## Expériences",
+    "2023-2025 : Assistante commerciale, accueil client, suivi administratif, vente et reporting.",
+    "## Formation",
+    "2022 : Licence en Lettres Modernes.",
+    "## Compétences",
+    "Excel, Word, communication, français C1, anglais B1, comptabilité courante."
+  ].join("\n\n");
+
+  const assessment = assessCvDocument(cvText);
+  assert.equal(assessment.isLikelyCv, true);
+  assert.equal(analyzeStandaloneCv(cvText).isLikelyCv, true);
 });
 
 test("standalone cv analysis flags sensitive personal information", () => {

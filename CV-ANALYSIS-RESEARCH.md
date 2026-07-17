@@ -34,6 +34,7 @@ Total : 100.
 
 ## Règles ajoutées au système
 
+- Avant le score, `assessCvDocument()` vérifie que le texte ressemble vraiment à un CV. Un rapport de recherche, une note produit ou un Markdown long est refusé pour éviter un faux bon score.
 - Un CV contenant nationalité, origine, lieu de naissance ou situation matrimoniale déclenche un avertissement d'hygiène des données.
 - Les résultats chiffrés sont valorisés seulement comme signaux visibles ; le moteur ne les invente jamais.
 - Les liens professionnels augmentent la crédibilité, mais ne sont pas obligatoires pour tous les profils.
@@ -48,4 +49,3 @@ Total : 100.
 - Détection fine des critères obligatoires/souhaités dans une offre.
 - Cohérence multi-plateforme réelle : CV vs LinkedIn vs portfolio vs GitHub/Behance/Kaggle.
 - Mode RH séparé avec logs, traçabilité, supervision humaine et garde-fous renforcés.
-
