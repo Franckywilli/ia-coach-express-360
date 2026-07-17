@@ -397,10 +397,12 @@
   var radarReport = document.querySelector("[data-radar-report]");
   var radarCvFileInput = document.querySelector("[data-radar-cv-file]");
   var radarCvStatus = document.querySelector("[data-radar-cv-status]");
-  var opportunityForm = document.querySelector("[data-opportunity-form]");
-  var opportunityStatus = document.querySelector("[data-opportunity-status]");
-  var opportunityList = document.querySelector("[data-opportunity-list]");
-  var opportunities = [];
+  var cvAnalysisFileInput = document.querySelector("[data-cv-analysis-file]");
+  var cvAnalysisText = document.querySelector("[data-cv-analysis-text]");
+  var cvAnalysisFileStatus = document.querySelector("[data-cv-analysis-file-status]");
+  var cvAnalysisStatus = document.querySelector("[data-cv-analysis-status]");
+  var cvAnalysisSubmit = document.querySelector("[data-cv-analysis-submit]");
+  var cvAnalysisReport = document.querySelector("[data-cv-analysis-report]");
   var currentRadarSearch = 0;
 
   function radarField(name) {
@@ -732,79 +734,103 @@
     });
   }
 
-  function opportunityField(name) {
-    return opportunityForm.querySelector("[data-opportunity-field='" + name + "']");
+  function setCvAnalysisStatus(message, tone) {
+    if (!cvAnalysisStatus) return;
+    cvAnalysisStatus.textContent = message;
+    cvAnalysisStatus.dataset.tone = tone || "";
   }
 
-  function renderOpportunities() {
-    if (!opportunities.length) {
-      opportunityList.innerHTML = '<p class="muted">Aucune offre ajoutée pour le moment.</p>';
-      return;
-    }
-    opportunityList.innerHTML = opportunities
-      .map(function (item, index) {
-        return (
-          '<li class="section-card opportunity-card ' +
-          scoreClass(item.score) +
-          '"><div class="opportunity-head"><div><strong>' +
-          escapeHtml(item.label || item.title) +
-          '</strong><p class="muted">' +
-          escapeHtml(item.sector.label) +
-          '</p></div><div class="opportunity-score">' +
-          item.score +
-          "/100</div></div>" +
-          '<p class="muted">Mots-clés présents : ' +
-          escapeHtml(item.matchedKeywords.slice(0, 6).join(", ") || "aucun") +
-          "</p>" +
-          '<p class="muted">Mots-clés manquants : ' +
-          escapeHtml(item.missingKeywords.slice(0, 6).join(", ") || "aucun") +
-          "</p>" +
-          '<button type="button" class="ghost-button" data-remove-opportunity="' +
-          index +
-          '">Retirer</button></li>'
-        );
+  function setCvAnalysisFileStatus(message, tone) {
+    if (!cvAnalysisFileStatus) return;
+    cvAnalysisFileStatus.textContent = message;
+    cvAnalysisFileStatus.dataset.tone = tone || "";
+  }
+
+  function importCvAnalysisFile(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+
+    setCvAnalysisFileStatus("Lecture de " + file.name + "…", "");
+    setCvAnalysisStatus("Extraction du texte du CV…", "");
+
+    readDocumentFile(file)
+      .then(function (text) {
+        if (text.length < 30) {
+          throw new Error("Le texte extrait est trop court. Le CV est peut-être scanné en image ou mal exporté.");
+        }
+        cvAnalysisText.value = text;
+        setCvAnalysisFileStatus("CV extrait : " + text.length + " caractères depuis " + file.name + ".", "ok");
+        setCvAnalysisStatus("CV prêt pour l'analyse.", "ok");
       })
-      .join("");
+      .catch(function (error) {
+        setCvAnalysisFileStatus(error.message, "bad");
+        setCvAnalysisStatus(error.message, "bad");
+      });
   }
 
-  opportunityForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-    var label = opportunityField("label").value.trim();
-    var text = opportunityField("text").value.trim();
-    if (text.length < 40) {
-      opportunityStatus.textContent = "Colle un texte d'offre un peu plus complet (au moins 40 caractères).";
-      opportunityStatus.dataset.tone = "bad";
+  function renderCvAnalysisReport(analysis) {
+    cvAnalysisReport.innerHTML =
+      '<div class="report-hero ' +
+      scoreClass(analysis.score) +
+      '">' +
+      '<div class="score-tile"><strong>' +
+      analysis.score +
+      "</strong><span>Score CV /100</span></div>" +
+      "<div>" +
+      '<p class="eyebrow">' +
+      escapeHtml(analysis.sector.label) +
+      "</p>" +
+      "<h2>" +
+      escapeHtml(analysis.verdict) +
+      "</h2>" +
+      '<p class="muted">Analyse basée sur ' +
+      analysis.wordCount +
+      " mots extraits. Domaine détecté : <strong>" +
+      escapeHtml(analysis.suggestedDomain || "à préciser") +
+      "</strong>.</p>" +
+      "</div></div>" +
+      '<div class="metric-grid">' +
+      metricCard("Structure", analysis.structureScore, [
+        "Rubriques visibles : " + analysis.sections.filter(function (item) { return item.passed; }).length + "/" + analysis.sections.length
+      ]) +
+      metricCard("ATS pédagogique", analysis.ats.score, [analysis.ats.note]) +
+      metricCard("Longueur", analysis.lengthScore, [analysis.wordCount + " mots détectés"]) +
+      metricCard("Signaux métier", analysis.signalScore, [
+        "Compétences : " + (analysis.skills.slice(0, 5).join(", ") || "à préciser")
+      ]) +
+      "</div>" +
+      '<div class="cv-analysis-block"><h3>Rubriques et lisibilité</h3>' +
+      checkList(analysis.sections.concat(analysis.ats.checks)) +
+      "</div>" +
+      '<div class="cv-analysis-block"><h3>Compétences et mots-clés visibles</h3><div class="tags">' +
+      tags(analysis.domains.concat(analysis.skills, analysis.keywords).slice(0, 16)) +
+      "</div></div>" +
+      '<div class="cv-analysis-block"><h3>Actions prioritaires</h3>' +
+      list(analysis.recommendations) +
+      "</div>" +
+      '<div class="cv-analysis-block warning"><h3>Limite importante</h3><p>' +
+      escapeHtml(analysis.note) +
+      "</p></div>";
+  }
+
+  function analyzeCvOnly() {
+    var text = (cvAnalysisText && cvAnalysisText.value.trim()) || "";
+    if (text.length < 80) {
+      setCvAnalysisStatus("Importe ou colle un CV plus complet avant l'analyse.", "bad");
       return;
     }
-    var radarCvText = radarField("cvText").value.trim();
-    var cvText = radarCvText || field("cv").value.trim();
-    if (!cvText) {
-      opportunityStatus.textContent = "Importe un CV dans le Radar ou renseigne le CV dans le formulaire « Analyse candidature ».";
-      opportunityStatus.dataset.tone = "bad";
-      return;
-    }
-    var result = window.CareerCoach360.scoreOpportunity(cvText, text);
-    opportunities.push({
-      label: label,
-      title: result.title,
-      sector: result.sector,
-      score: result.score,
-      matchedKeywords: result.matchedKeywords,
-      missingKeywords: result.missingKeywords
+    var analysis = window.CareerCoach360.analyzeStandaloneCv(text);
+    renderCvAnalysisReport(analysis);
+    setCvAnalysisStatus("Analyse du CV terminée.", "ok");
+  }
+
+  if (cvAnalysisFileInput) {
+    cvAnalysisFileInput.addEventListener("change", function () {
+      importCvAnalysisFile(cvAnalysisFileInput);
     });
-    renderOpportunities();
-    opportunityForm.reset();
-    opportunityStatus.textContent = "Offre ajoutée et notée.";
-    opportunityStatus.dataset.tone = "ok";
-  });
+  }
 
-  opportunityList.addEventListener("click", function (event) {
-    var trigger = event.target.closest("[data-remove-opportunity]");
-    if (!trigger) return;
-    var index = Number(trigger.getAttribute("data-remove-opportunity"));
-    opportunities.splice(index, 1);
-    renderOpportunities();
-  });
-
-  renderOpportunities();
+  if (cvAnalysisSubmit) {
+    cvAnalysisSubmit.addEventListener("click", analyzeCvOnly);
+  }
 })();

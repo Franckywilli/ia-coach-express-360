@@ -219,28 +219,48 @@
           </div>
         </section>
 
-        <div class="section-card">
-          <h3>Offres ajoutées manuellement</h3>
-          <p class="muted">
-            Colle ici une offre trouvée ailleurs pour obtenir un score de correspondance avec le
-            CV importé dans le Radar, ou avec le CV du formulaire « Analyse candidature ».
-          </p>
-          <form data-opportunity-form>
-            <label>
-              <span>Repère (poste, organisation...)</span>
-              <input type="text" data-opportunity-field="label" placeholder="Ex : Chargé de projet - ONG Alpha">
-            </label>
-            <label>
-              <span>Texte de l'offre</span>
-              <textarea data-opportunity-field="text" placeholder="Colle ici le texte de l'offre trouvée."></textarea>
-            </label>
-            <div class="form-actions">
-              <button class="primary-button" type="submit">Ajouter et noter</button>
+        <section class="cv-analysis-section" aria-labelledby="cv-analysis-title">
+          <div class="cv-analysis-head">
+            <img class="cv-analysis-logo" src="./cv-analysis-logo.png" width="220" height="220" alt="Analyse du CV">
+            <div>
+              <p class="eyebrow">Module dédié</p>
+              <h2 id="cv-analysis-title">Analyse du CV</h2>
+              <p>
+                Importe un CV en PDF, DOCX ou TXT. L'outil extrait le texte, vérifie la structure,
+                la lisibilité ATS pédagogique et les signaux professionnels visibles.
+              </p>
             </div>
-            <p class="status" data-opportunity-status></p>
-          </form>
-          <ul class="opportunity-list" data-opportunity-list></ul>
-        </div>
+          </div>
+
+          <div class="cv-analysis-grid">
+            <div class="cv-analysis-panel">
+              <div class="document-field">
+                <div class="document-head">
+                  <label for="cv-analysis-text">CV à analyser</label>
+                  <span>PDF, DOCX, TXT ou saisie manuelle</span>
+                </div>
+                <input type="file" data-cv-analysis-file accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
+                <textarea id="cv-analysis-text" data-cv-analysis-text placeholder="Importe ou colle le texte du CV à analyser."></textarea>
+                <p class="file-status" data-cv-analysis-file-status>Aucun CV importé pour l'analyse.</p>
+              </div>
+              <div class="form-actions">
+                <button class="primary-button" type="button" data-cv-analysis-submit>Analyser le CV</button>
+              </div>
+              <p class="status" data-cv-analysis-status></p>
+            </div>
+
+            <div class="cv-analysis-report" data-cv-analysis-report>
+              <div class="empty-state compact-empty">
+                <span>Analyse CV</span>
+                <h2>Le rapport du CV apparaîtra ici.</h2>
+                <p>
+                  Cette analyse est autonome : elle vérifie le CV seul. Pour savoir si le CV correspond
+                  à une offre précise, utilise ensuite l'analyse candidature complète.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
     </main>
 

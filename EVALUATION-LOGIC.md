@@ -6,9 +6,9 @@ Ce document explique comment IA Coach Express 360 évalue une candidature et pou
 
 ## Point central
 
-L'application ne dit jamais "ce CV est bon" de façon générale. Elle dit "ce CV est adapté ou non à cette offre précise".
+Dans l'analyse candidature complète, l'application ne dit jamais "ce CV est bon" de façon générale. Elle dit "ce CV est adapté ou non à cette offre précise". Le module séparé **Analyse du CV** fait une lecture autonome de structure et de lisibilité, mais ne prétend pas mesurer la correspondance avec un poste sans offre.
 
-Conséquence directe dans le code : `analyzeCv`, `analyzeLetter` et `analyzeLinkedIn` prennent toujours `job` (l'offre analysée) en paramètre et calculent un score relatif à cette offre, jamais un score absolu de qualité. Le rapport global (`analyzeApplication`) affiche systématiquement le poste cible (`report.job.title`) à côté de chaque score, et l'UI (`app.js`) intitule la carte "CV vs offre", pas "Qualité du CV".
+Conséquence directe dans le code : `analyzeCv`, `analyzeLetter` et `analyzeLinkedIn` prennent toujours `job` (l'offre analysée) en paramètre et calculent un score relatif à cette offre. Le rapport global (`analyzeApplication`) affiche systématiquement le poste cible (`report.job.title`) à côté de chaque score, et l'UI (`app.js`) intitule la carte "CV vs offre", pas "Qualité du CV". À côté, `analyzeStandaloneCv(cvText)` produit un score pédagogique limité au CV seul : rubriques, lisibilité ATS, longueur et signaux professionnels visibles.
 
 ## Base d'évaluation
 
@@ -43,7 +43,20 @@ Fonction : `analyzeCv(job, cvText)`.
 
 Le score CV (`cv.score`) pondère l'alignement avec l'offre (70 %) et le score ATS (30 %).
 
-### 2 bis. Radar Emploi & Stage avec CV seul
+### 2 bis. Analyse du CV seul
+
+Fonction : `analyzeStandaloneCv(cvText)`.
+
+Quand l'utilisateur importe seulement un CV, le module Analyse du CV extrait le texte du fichier puis vérifie :
+
+- les rubriques structurantes via `cvStructureChecks()` : contact, profil/résumé, expériences, formation, compétences ;
+- la lisibilité ATS pédagogique via `atsChecks(cvText, [])`, sans critère de mots-clés d'offre puisqu'aucune offre n'est fournie ;
+- la longueur du CV via `lengthScoreForCv()` ;
+- les domaines, compétences et mots-clés visibles via `inferRadarProfileFromCv()`.
+
+Le score obtenu est un indicateur de clarté et d'exploitabilité du CV. Il ne dit pas que le CV est adapté à un poste précis. Pour mesurer l'adéquation réelle à une candidature, il faut utiliser `analyzeCv(job, cvText)` avec une offre.
+
+### 2 ter. Radar Emploi & Stage avec CV seul
 
 Fonction : `buildOpportunityRadar(input)`.
 
@@ -57,7 +70,7 @@ Quand aucune offre précise n'existe encore, le Radar peut utiliser uniquement l
 
 Ce mode est pensé pour les candidatures spontanées, les dépôts physiques de CV et les recherches de stage sans offre cible. Il sert à interroger des sources publiques connectées et à afficher uniquement des liens d'offres réelles jugées pertinentes. Il ne remplace pas l'analyse complète offre-CV-lettre-LinkedIn, car sans offre il n'est pas possible de dire si le CV correspond à des critères de recrutement précis.
 
-### 2 ter. Recherche web d'offres
+### 2 quater. Recherche web d'offres
 
 Le positionnement produit du Radar est une recherche web d'offres à partir de sources publiques ou autorisées. Il ne doit pas se connecter à LinkedIn, ne doit demander aucun mot de passe et ne doit pas automatiser un compte utilisateur.
 

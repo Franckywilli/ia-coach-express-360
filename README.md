@@ -13,6 +13,7 @@ Transformer une offre d'emploi en candidature ciblée, cohérente et prête à a
 - analyse le texte d'une offre d'emploi ;
 - importe une offre, un CV, une lettre ou un profil LinkedIn depuis PDF, DOCX, TXT ou Markdown ;
 - détecte les mots-clés et le secteur probable ;
+- analyse un CV seul pour vérifier sa structure, sa lisibilité ATS pédagogique et les signaux visibles ;
 - compare le CV avec l'offre ;
 - estime une compatibilité ATS pédagogique ;
 - analyse la lettre de motivation ;
@@ -38,6 +39,20 @@ Les fichiers sont lus dans le navigateur, puis le texte extrait est placé dans 
 
 Les lecteurs PDF/DOCX sont chargés côté navigateur via CDN dans cette version statique du prototype.
 
+## Analyse du CV
+
+Le module **Analyse du CV** accepte un CV importé en PDF, DOCX, TXT/Markdown ou collé manuellement. Le navigateur extrait d'abord le texte du document, puis le moteur analyse uniquement ce texte.
+
+Cette analyse CV seul ne mesure pas la correspondance avec une offre précise. Elle vérifie plutôt :
+
+- la présence des rubriques clés (contact, profil, expériences, formation, compétences) ;
+- la lisibilité ATS pédagogique ;
+- la longueur du CV ;
+- les domaines, compétences et mots-clés visibles ;
+- les actions prioritaires pour rendre le CV plus clair.
+
+Pour savoir si un CV correspond à une offre réelle, il faut ensuite utiliser l'analyse candidature complète avec l'offre d'emploi.
+
 ## Radar Emploi & Stage
 
 Le Radar peut fonctionner de deux façons :
@@ -57,7 +72,7 @@ La prochaine étape produit consiste à brancher des sources locales/régionales
 
 ## Logique d'évaluation
 
-Point central : l'application ne dit jamais "ce CV est bon" de façon générale. Elle dit plutôt "ce CV est adapté ou non à cette offre précise". Chaque score (CV, lettre, LinkedIn) est calculé par rapport à l'offre analysée, jamais dans l'absolu.
+Point central : dans l'analyse candidature complète, l'application ne dit jamais "ce CV est bon" de façon générale. Elle dit plutôt "ce CV est adapté ou non à cette offre précise". Le nouveau module Analyse du CV fait seulement une lecture autonome de structure, lisibilité et signaux visibles ; il ne remplace pas la comparaison avec une offre.
 
 L'évaluation croise cinq éléments :
 

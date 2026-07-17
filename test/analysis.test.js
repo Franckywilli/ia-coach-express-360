@@ -11,6 +11,7 @@ const {
   buildOfferSearchQueries,
   scoreSearchOffer,
   offerMatchesSearchCriteria,
+  analyzeStandaloneCv,
   scoreOpportunity
 } = require("../public/analysis-core");
 
@@ -123,6 +124,21 @@ test("builds an opportunity radar profile from a cv when no domain is provided",
   assert.ok(
     radar.keywords.some((keyword) => /projet|communication|excel|organisation/i.test(keyword))
   );
+});
+
+test("analyzes a standalone cv without requiring a job offer", () => {
+  const analysis = analyzeStandaloneCv(
+    "Contact : raissa@example.com +226 70 00 00 00. PROFIL PROFESSIONNEL Assistante administrative. " +
+      "Expériences : accueil client, gestion administrative, vente et comptabilité courante. " +
+      "Formation : Licence en Lettres Modernes. Compétences : Excel, Word, communication, français, anglais."
+  );
+  assert.ok(analysis.score >= 0 && analysis.score <= 100);
+  assert.ok(analysis.sections.length > 0);
+  assert.ok(analysis.sections.some((section) => section.passed));
+  assert.ok(analysis.ats.score > 0);
+  assert.ok(analysis.skills.length > 0 || analysis.keywords.length > 0);
+  assert.ok(analysis.recommendations.length > 0);
+  assert.match(analysis.note, /offre précise/);
 });
 
 test("builds internal offer search queries and scores real offer links", () => {

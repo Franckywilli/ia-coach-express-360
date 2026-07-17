@@ -260,14 +260,16 @@
         passed: /competence|competences|skills|outils|logiciels/.test(normalized)
       },
       {
-        label: "Mots-clés de l'offre présents",
-        passed: overlap(jobKeywords, cvText).matched.length >= Math.max(2, Math.ceil(jobKeywords.length * 0.35))
-      },
-      {
         label: "Pas de signal de mise en page difficile",
         passed: !/tableau|colonnes|image|scan|capture/.test(normalized)
       }
     ];
+    if (jobKeywords && jobKeywords.length) {
+      checks.splice(3, 0, {
+        label: "Mots-clés de l'offre présents",
+        passed: overlap(jobKeywords, cvText).matched.length >= Math.max(2, Math.ceil(jobKeywords.length * 0.35))
+      });
+    }
     var passed = checks.filter(function (check) {
       return check.passed;
     }).length;
@@ -766,6 +768,104 @@
     };
   }
 
+  function rawWordCount(text) {
+    return normalize(text).split(/\s+/).filter(Boolean).length;
+  }
+
+  function lengthScoreForCv(wordCount) {
+    if (wordCount >= 180 && wordCount <= 650) return 100;
+    if (wordCount >= 120 && wordCount <= 850) return 78;
+    if (wordCount >= 70 && wordCount <= 1100) return 58;
+    return 35;
+  }
+
+  function cvStructureChecks(cvText) {
+    var normalized = normalize(cvText);
+    var raw = String(cvText || "");
+    return [
+      {
+        label: "Contact visible (email, téléphone ou lien professionnel)",
+        passed: /@|(\+?\d[\d\s().-]{7,})/.test(raw) || /email|mail|telephone|tel|linkedin/.test(normalized)
+      },
+      {
+        label: "Profil ou résumé professionnel",
+        passed: /profil|resume|summary|objectif|presentation|a propos/.test(normalized)
+      },
+      {
+        label: "Expériences, stages ou missions",
+        passed: /experience|experiences|stage|stages|mission|missions|emploi|poste/.test(normalized)
+      },
+      {
+        label: "Formation ou diplômes",
+        passed: /formation|diplome|diplomes|licence|master|baccalaureat|universite|ecole/.test(normalized)
+      },
+      {
+        label: "Compétences, outils ou langues",
+        passed: /competence|competences|skills|outils|logiciels|langue|langues/.test(normalized)
+      }
+    ];
+  }
+
+  function analyzeStandaloneCv(cvText) {
+    cvText = String(cvText || "").trim();
+    var profile = inferRadarProfileFromCv(cvText);
+    var sections = cvStructureChecks(cvText);
+    var ats = atsChecks(cvText, []);
+    var wordCount = rawWordCount(cvText);
+    var lengthScore = lengthScoreForCv(wordCount);
+    var structureScore = scoreFromRatio(
+      sections.filter(function (section) {
+        return section.passed;
+      }).length,
+      sections.length
+    );
+    var signalScore = Math.min(100, (profile.skills.length * 10) + (profile.keywords.length * 5) + (profile.domains.length * 8));
+    var score = Math.round(structureScore * 0.42 + ats.score * 0.28 + lengthScore * 0.18 + signalScore * 0.12);
+    var recommendations = [];
+
+    sections.forEach(function (section) {
+      if (!section.passed) {
+        recommendations.push("Ajouter ou rendre plus visible : " + section.label.toLowerCase() + ".");
+      }
+    });
+    if (wordCount < 120) {
+      recommendations.push("Développer les expériences avec missions, outils utilisés et résultats observables.");
+    }
+    if (wordCount > 850) {
+      recommendations.push("Raccourcir le CV pour garder les informations les plus utiles au recruteur.");
+    }
+    if (!profile.skills.length) {
+      recommendations.push("Ajouter une rubrique compétences avec outils, langues et savoir-faire concrets.");
+    }
+    var layoutCheck = ats.checks.filter(function (check) {
+      return check.label === "Pas de signal de mise en page difficile";
+    })[0];
+    if (layoutCheck && !layoutCheck.passed) {
+      recommendations.push("Éviter les tableaux, colonnes complexes, captures ou CV scannés qui compliquent la lecture automatique.");
+    }
+    if (!recommendations.length) {
+      recommendations.push("Le CV est lisible. La prochaine étape est de l'adapter à une offre précise pour mesurer la correspondance réelle.");
+    }
+
+    return {
+      score: Math.max(0, Math.min(100, score)),
+      verdict: score >= 78 ? "CV solide et lisible" : score >= 58 ? "CV exploitable, à renforcer" : "CV à restructurer en priorité",
+      wordCount: wordCount,
+      lengthScore: lengthScore,
+      structureScore: structureScore,
+      signalScore: signalScore,
+      sections: sections,
+      ats: ats,
+      domains: profile.domains,
+      suggestedDomain: profile.domain,
+      sector: profile.sector,
+      skills: profile.skills,
+      keywords: profile.keywords,
+      recommendations: unique(recommendations).slice(0, 7),
+      note: "Analyse pédagogique basée sur le texte extrait du CV. Elle ne remplace pas une comparaison avec une offre précise."
+    };
+  }
+
   function buildOpportunityRadar(input) {
     input = input || {};
     var location = String(input.location || "").trim();
@@ -846,6 +946,7 @@
     buildOfferSearchQueries: buildOfferSearchQueries,
     scoreSearchOffer: scoreSearchOffer,
     offerMatchesSearchCriteria: offerMatchesSearchCriteria,
+    analyzeStandaloneCv: analyzeStandaloneCv,
     scoreOpportunity: scoreOpportunity,
     OPPORTUNITY_TYPES: OPPORTUNITY_TYPES,
     EXPERIENCE_LEVELS: EXPERIENCE_LEVELS
