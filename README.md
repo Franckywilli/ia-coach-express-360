@@ -108,6 +108,10 @@ Puis ouvrir :
 http://localhost:4273
 ```
 
+## Thème clair / sombre
+
+L'interface propose une bascule **Mode clair / Mode sombre** dans la barre du haut. Le mode clair utilise un fond blanc avec texte noir, tout en conservant le jaune CE 360 comme couleur de marque. Le choix est mémorisé dans le navigateur.
+
 ## Tester sur téléphone
 
 **Option 1 — sans rien déployer, sur le même Wi-Fi :** `npm start` affiche aussi une adresse du type `http://192.168.x.x:4273` en plus de `localhost`. Ouvre cette adresse dans le navigateur du téléphone, à condition que l'ordinateur et le téléphone soient connectés au même réseau Wi-Fi (et que le pare-feu autorise les connexions entrantes sur le port 4273).

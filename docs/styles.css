@@ -5,6 +5,22 @@
   --surface: rgba(18, 18, 27, 0.78);
   --surface-strong: rgba(24, 24, 36, 0.92);
   --surface-soft: rgba(255, 255, 255, 0.055);
+  --panel-gradient: linear-gradient(135deg, rgba(22, 22, 33, 0.88), rgba(15, 15, 23, 0.72));
+  --panel-gradient-soft: linear-gradient(135deg, rgba(22, 22, 33, 0.86), rgba(15, 15, 23, 0.72));
+  --page-background:
+    linear-gradient(rgba(158, 117, 240, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 198, 26, 0.045) 1px, transparent 1px),
+    linear-gradient(180deg, #09090c 0%, #0c0c12 48%, #0b0a0f 100%);
+  --topbar-bg: rgba(18, 18, 27, 0.72);
+  --field-bg: rgba(255, 255, 255, 0.065);
+  --field-bg-soft: rgba(255, 255, 255, 0.04);
+  --field-focus-bg: rgba(255, 255, 255, 0.085);
+  --score-bg: rgba(7, 7, 11, 0.72);
+  --offer-bg: rgba(255, 255, 255, 0.045);
+  --muted-tag-bg: rgba(255, 255, 255, 0.05);
+  --logo-bg: #000;
+  --label: #ddd6c7;
+  --placeholder: #777286;
   --ink: #fff7df;
   --text: #f4f0e8;
   --muted: #aaa4b8;
@@ -14,6 +30,8 @@
   --gold-2: #ffab1a;
   --purple: #9e75f0;
   --purple-soft: rgba(158, 117, 240, 0.16);
+  --purple-text: #d7c9ff;
+  --purple-pill-text: #cbb8ff;
   --green: #38d996;
   --green-soft: rgba(56, 217, 150, 0.15);
   --amber: #ffc04d;
@@ -21,6 +39,41 @@
   --red: #ff7468;
   --red-soft: rgba(255, 116, 104, 0.14);
   --shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
+}
+
+:root[data-theme="light"] {
+  --page: #fbfaf6;
+  --surface: rgba(255, 255, 255, 0.86);
+  --surface-strong: rgba(255, 255, 255, 0.96);
+  --surface-soft: rgba(12, 12, 18, 0.055);
+  --panel-gradient: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(249, 247, 240, 0.86));
+  --panel-gradient-soft: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(250, 248, 241, 0.82));
+  --page-background:
+    linear-gradient(rgba(158, 117, 240, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 198, 26, 0.14) 1px, transparent 1px),
+    linear-gradient(180deg, #fffdf7 0%, #fbfaf6 48%, #f5f1e8 100%);
+  --topbar-bg: rgba(255, 255, 255, 0.82);
+  --field-bg: rgba(255, 255, 255, 0.9);
+  --field-bg-soft: rgba(255, 255, 255, 0.72);
+  --field-focus-bg: #ffffff;
+  --score-bg: rgba(255, 255, 255, 0.9);
+  --offer-bg: rgba(255, 255, 255, 0.7);
+  --muted-tag-bg: rgba(12, 12, 18, 0.055);
+  --logo-bg: #050505;
+  --label: #2c2a24;
+  --placeholder: #837c70;
+  --ink: #11100d;
+  --text: #1d1a16;
+  --muted: #675f55;
+  --line: rgba(18, 16, 10, 0.14);
+  --line-strong: rgba(255, 198, 26, 0.46);
+  --purple-soft: rgba(118, 79, 210, 0.13);
+  --purple-text: #4c2c9a;
+  --purple-pill-text: #4c2c9a;
+  --green-soft: rgba(27, 153, 98, 0.14);
+  --amber-soft: rgba(255, 192, 77, 0.18);
+  --red-soft: rgba(220, 66, 58, 0.12);
+  --shadow: 0 22px 60px rgba(80, 62, 15, 0.12);
 }
 
 * {
@@ -33,10 +86,7 @@
 
 body {
   margin: 0;
-  background:
-    linear-gradient(rgba(158, 117, 240, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 198, 26, 0.045) 1px, transparent 1px),
-    linear-gradient(180deg, #09090c 0%, #0c0c12 48%, #0b0a0f 100%);
+  background: var(--page-background);
   background-size: 72px 72px, 72px 72px, auto;
   color: var(--text);
   font-family: Inter, "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
@@ -76,7 +126,7 @@ button:hover {
 }
 
 .topbar {
-  background: rgba(18, 18, 27, 0.72);
+  background: var(--topbar-bg);
   backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -85,6 +135,13 @@ button:hover {
   justify-content: space-between;
   margin-bottom: 18px;
   padding: 12px 14px;
+}
+
+.topbar-actions {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
 }
 
 .brand {
@@ -146,6 +203,25 @@ button:hover {
   color: var(--red);
 }
 
+.theme-toggle {
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 0.9rem;
+  font-weight: 850;
+  min-height: 38px;
+  padding: 8px 12px;
+}
+
+.theme-toggle:hover {
+  background: var(--field-focus-bg);
+  border-color: rgba(255, 198, 26, 0.5);
+  color: var(--gold);
+}
+
 .workspace {
   align-items: start;
   display: grid;
@@ -159,7 +235,7 @@ button:hover {
 .section-card,
 .metric-card,
 .opportunity-card {
-  background: linear-gradient(135deg, rgba(22, 22, 33, 0.88), rgba(15, 15, 23, 0.72));
+  background: var(--panel-gradient);
   backdrop-filter: blur(20px) saturate(170%);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -266,7 +342,7 @@ label {
 
 label span,
 .document-head label {
-  color: #ddd6c7;
+  color: var(--label);
   font-size: 0.88rem;
   font-weight: 800;
 }
@@ -282,7 +358,7 @@ label small {
 input,
 select,
 textarea {
-  background: rgba(255, 255, 255, 0.065);
+  background: var(--field-bg);
   border: 1px solid var(--line);
   border-radius: 12px;
   color: var(--text);
@@ -297,12 +373,12 @@ select {
 }
 
 select option {
-  background: #111119;
+  background: var(--surface-strong);
   color: var(--text);
 }
 
 input[type="file"] {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--field-bg-soft);
   border-style: dashed;
   cursor: pointer;
   min-height: 46px;
@@ -326,13 +402,13 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: #777286;
+  color: var(--placeholder);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-  background: rgba(255, 255, 255, 0.085);
+  background: var(--field-focus-bg);
   border-color: rgba(255, 198, 26, 0.72);
   box-shadow: 0 0 0 4px rgba(255, 198, 26, 0.14);
   outline: none;
@@ -379,13 +455,13 @@ textarea:focus {
 }
 
 .ghost-button {
-  background: rgba(255, 255, 255, 0.055);
+  background: var(--surface-soft);
   border: 1px solid var(--line);
   color: var(--ink);
 }
 
 .ghost-button:hover {
-  background: rgba(255, 255, 255, 0.085);
+  background: var(--field-focus-bg);
   border-color: rgba(255, 198, 26, 0.38);
   color: var(--gold);
 }
@@ -417,7 +493,7 @@ textarea:focus {
   background: rgba(158, 117, 240, 0.14);
   border: 1px solid rgba(158, 117, 240, 0.28);
   border-radius: 999px;
-  color: #cbb8ff;
+  color: var(--purple-pill-text);
   display: inline-flex;
   font-weight: 900;
   justify-self: center;
@@ -449,7 +525,7 @@ textarea:focus {
 
 .score-tile {
   align-content: center;
-  background: rgba(7, 7, 11, 0.72);
+  background: var(--score-bg);
   border: 1px solid rgba(255, 116, 104, 0.48);
   border-radius: 14px;
   display: grid;
@@ -531,7 +607,7 @@ textarea:focus {
 }
 
 .radar-logo {
-  background: #000;
+  background: var(--logo-bg);
   border: 1px solid rgba(255, 198, 26, 0.35);
   border-radius: 18px;
   display: block;
@@ -547,7 +623,7 @@ textarea:focus {
 }
 
 .radar-brand p:last-child {
-  color: #d7d0bf;
+  color: var(--muted);
   margin-bottom: 0;
   max-width: 680px;
 }
@@ -585,7 +661,7 @@ textarea:focus {
 }
 
 .cv-analysis-logo {
-  background: #000;
+  background: var(--logo-bg);
   border: 1px solid rgba(255, 198, 26, 0.35);
   border-radius: 18px;
   display: block;
@@ -599,7 +675,7 @@ textarea:focus {
 }
 
 .cv-analysis-head p:last-child {
-  color: #d7d0bf;
+  color: var(--muted);
   margin-bottom: 0;
   max-width: 780px;
 }
@@ -613,7 +689,7 @@ textarea:focus {
 
 .cv-analysis-panel,
 .cv-analysis-block {
-  background: linear-gradient(135deg, rgba(22, 22, 33, 0.86), rgba(15, 15, 23, 0.72));
+  background: var(--panel-gradient-soft);
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 15px;
@@ -648,7 +724,7 @@ textarea:focus {
 
 .real-offer-card {
   align-items: start;
-  background: rgba(255, 255, 255, 0.045);
+  background: var(--offer-bg);
   border: 1px solid var(--line);
   border-radius: 14px;
   display: grid;
@@ -707,14 +783,14 @@ textarea:focus {
   background: rgba(158, 117, 240, 0.16);
   border: 1px solid rgba(158, 117, 240, 0.28);
   border-radius: 999px;
-  color: #d7c9ff;
+  color: var(--purple-text);
   font-size: 0.86rem;
   font-weight: 750;
   padding: 7px 10px;
 }
 
 .muted-tag {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--muted-tag-bg);
   color: var(--muted);
 }
 
@@ -858,8 +934,14 @@ li {
   }
 
   .status,
+  .theme-toggle,
   .primary-button,
   .ghost-button {
+    width: 100%;
+  }
+
+  .topbar-actions {
+    align-items: stretch;
     width: 100%;
   }
 

@@ -7,9 +7,12 @@
   var emptyNode = document.querySelector("[data-empty]");
   var sampleButton = document.querySelector("[data-sample]");
   var clearButton = document.querySelector("[data-clear]");
+  var themeToggle = document.querySelector("[data-theme-toggle]");
+  var themeToggleLabel = document.querySelector("[data-theme-toggle-label]");
   var fileInputs = Array.prototype.slice.call(document.querySelectorAll("[data-file-field]"));
   var latestReport = null;
   var scriptPromises = {};
+  var THEME_STORAGE_KEY = "ce360-theme";
 
   var MAX_FILE_SIZE = 12 * 1024 * 1024;
   var PDFJS_SCRIPT = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
@@ -29,6 +32,48 @@
     letter: "lettre",
     linkedIn: "LinkedIn"
   };
+
+  function storedTheme() {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY);
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function saveTheme(theme) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch (error) {
+      // Le choix reste actif pour la session même si localStorage est indisponible.
+    }
+  }
+
+  function applyTheme(theme) {
+    var activeTheme = theme === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = activeTheme;
+    document.body.dataset.theme = activeTheme;
+    if (themeToggle) {
+      themeToggle.setAttribute("aria-pressed", activeTheme === "light" ? "true" : "false");
+      themeToggle.setAttribute(
+        "aria-label",
+        activeTheme === "light" ? "Passer au mode sombre" : "Passer au mode clair"
+      );
+    }
+    if (themeToggleLabel) {
+      themeToggleLabel.textContent = activeTheme === "light" ? "Mode sombre" : "Mode clair";
+    }
+  }
+
+  applyTheme(document.documentElement.dataset.theme || storedTheme() || "dark");
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      var nextTheme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      applyTheme(nextTheme);
+      saveTheme(nextTheme);
+    });
+  }
 
   var sampleData = {
     jobOffer:
