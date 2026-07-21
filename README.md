@@ -1,5 +1,7 @@
 # IA Coach Express 360
 
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+
 Prototype web statique pour analyser une candidature à partir d'une offre d'emploi, d'un CV, d'une lettre de motivation et d'un profil LinkedIn.
 
 Le projet sert de première brique pour **Carrière Express 360**, une plateforme d'accompagnement à la recherche d'emploi adaptée aux candidats d'Afrique francophone.
